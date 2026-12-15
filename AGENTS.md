@@ -29,3 +29,14 @@
 - 배포는 `dev → main` PR을 머지 커밋으로 합친다. 배포 순서는 백엔드 → 웹
 - 배포된 서비스의 급한 오류는 `main`에서 `fix/` 브랜치를 만들어 `main`에 합치고, 바로 `main`을 `dev`에 merge한다
 - PR 본문은 `.github/pull_request_template.md`를 따르고, 해당 없는 항목은 지운다
+
+## Agent skills
+
+### Issue tracker
+이슈와 스펙은 GitHub Issues(`Artiffect/viewfinder-backend`)에 둔다. `docs/agents/issue-tracker.md` 참고.
+
+### Triage labels
+기본 라벨 5개를 이름 그대로 쓴다. `docs/agents/triage-labels.md` 참고.
+
+### Domain docs
+single-context. 용어는 루트 `GLOSSARY.md`, 결정의 원본은 옵시디언 노트, 큰 기술 결정만 `docs/adr/`에 요약한다. `docs/agents/domain.md` 참고.
