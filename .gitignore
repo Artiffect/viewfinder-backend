@@ -14,3 +14,10 @@ build/
 .idea/
 *.iml
 .DS_Store
+
+# 테라폼
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
