@@ -1,5 +1,6 @@
 // 1시간마다 OCI에서 이번 달 트래픽과 요금을 확인하고, 트래픽이 8TB를 넘으면 서버를 끈다
 const REGION = "ap-tokyo-1";
+const IAAS = `iaas.${REGION}.oraclecloud.com`;
 const TB = 1e12;
 const WARN_AT = 5 * TB;
 const STOP_AT = 8 * TB; // 무료는 10TB. 확인이 늦는 동안 나갈 양(1시간에 약 1TB)을 남겨 둔다
@@ -9,6 +10,7 @@ export default {
     try {
       await check(new Date(event.scheduledTime), env);
     } catch (error) {
+      console.error(error); // 텔레그램까지 실패해도 원인은 로그에 남긴다
       await send(env, `감시 실패: ${error.message}\n트래픽이 많아도 서버를 끄지 못할 수 있어요.`);
       throw error;
     }
@@ -39,7 +41,9 @@ async function check(now, env) {
 
   // 한국 시간 오전 9시. 이 메시지가 안 오면 감시가 멈춘 것이다
   if (now.getUTCHours() === 0) {
-    await send(env, `감시 중이에요.\n${traffic}\n이번 달 요금 ${cost.text}`);
+    // 8TB가 되어서야 서버 번호나 권한이 틀린 걸 알면 늦으니 매일 확인한다
+    const { lifecycleState } = await getServer(oci, env.SERVER_ID);
+    await send(env, `감시 중이에요.\n서버 상태 ${lifecycleState}\n${traffic}\n이번 달 요금 ${cost.text}`);
   }
 }
 
@@ -67,12 +71,15 @@ async function monthCost(oci, start, end) {
   return { amount, text: `${amount.toFixed(2)} ${currency}`.trim() };
 }
 
+function getServer(oci, id) {
+  return oci.request("GET", IAAS, `/20160918/instances/${id}`);
+}
+
 async function stopServer(oci, id) {
-  const host = `iaas.${REGION}.oraclecloud.com`;
-  const server = await oci.request("GET", host, `/20160918/instances/${id}`);
+  const server = await getServer(oci, id);
   if (server.lifecycleState !== "RUNNING") return false;
   // DB가 정리하고 끝나도록 정상 종료한다. 15분 안에 안 꺼지면 OCI가 강제로 끈다
-  await oci.request("POST", host, `/20160918/instances/${id}?action=SOFTSTOP`);
+  await oci.request("POST", IAAS, `/20160918/instances/${id}?action=SOFTSTOP`);
   return true;
 }
 

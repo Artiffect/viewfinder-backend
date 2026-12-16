@@ -34,7 +34,11 @@ globalThis.fetch = async (address, { method, headers, body }) => {
   if (service === oci.fail) return new Response("{}", { status: 500 });
   if (service === "telemetry") return Response.json([{ aggregatedDatapoints: [{ value: oci.bytes }, { value: 0 }] }]);
   if (service === "usageapi") return Response.json({ items: [{ computedAmount: oci.cost, currency: "USD" }] });
-  if (method === "POST") stops += 1;
+  assert.equal(url.pathname, "/20160918/instances/server");
+  if (method === "POST") {
+    assert.equal(url.search, "?action=SOFTSTOP");
+    stops += 1;
+  }
   return Response.json({ lifecycleState: oci.state });
 };
 
@@ -56,6 +60,7 @@ test("평소에는 조용하고, 아침에만 요약을 보낸다", async () => 
   assert.deepEqual(sent, []);
   await run("2026-12-16T00:10:00Z");
   assert.equal(sent.length, 1);
+  assert.match(sent[0], /서버 상태 RUNNING/);
 });
 
 test("5TB를 넘으면 한 달에 한 번만 알리고 서버는 끄지 않는다", async () => {
@@ -96,6 +101,12 @@ test("요금이 생기면 한 번 알린다", async () => {
   await run();
   assert.equal(sent.length, 1);
   assert.match(sent[0], /0\.01 USD/);
+});
+
+test("서버를 찾지 못하면 아침에 알린다", async () => {
+  oci.fail = "iaas";
+  await assert.rejects(run("2026-12-16T00:10:00Z"));
+  assert.match(sent[0], /감시 실패: OCI iaas 500/);
 });
 
 test("트래픽을 조회하지 못하면 알린다", async () => {
