@@ -21,3 +21,6 @@ build/
 *.tfstate.*
 *.tfvars
 *.tfplan
+
+# Cloudflare
+.wrangler/
