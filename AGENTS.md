@@ -23,12 +23,16 @@
 
 ## 브랜치, 커밋, PR
 - `dev`에 모으고 `main`은 배포한다. 작업 브랜치는 최신 `dev`에서 만들고 PR도 `dev`로 올린다
+- `dev`와 `main`은 PR로만 바꾼다. CI(`build`)가 통과해야 합칠 수 있다
 - 이슈 하나에 브랜치 하나, PR 하나. 브랜치 이름은 `유형/이슈번호-영어-이름` (예: `feat/12-photo-upload`)
+- 이슈 없는 설정·문서 작업은 `유형/영어-이름`으로 하고, PR 본문에서 `Closes`를 뺀다
 - 유형: feat 기능, fix 오류, refactor 구조, perf 성능, test 테스트, docs 문서, chore 설정
 - PR 제목도 커밋과 같은 형식(`유형: 한글 제목`). `dev`에는 스쿼시로 합치고, 합친 커밋에는 본문을 넣지 않는다. 합친 브랜치는 지운다
 - 배포는 `dev → main` PR을 머지 커밋으로 합친다. 배포 순서는 백엔드 → 웹
-- 배포된 서비스의 급한 오류는 `main`에서 `fix/` 브랜치를 만들어 `main`에 합치고, 바로 `main`을 `dev`에 merge한다
+- 배포된 서비스의 급한 오류는 `main`에서 `fix/` 브랜치를 만들어 `main`에 합치고, 바로 `main → dev` PR을 머지 커밋으로 합친다
 - PR 본문은 `.github/pull_request_template.md`를 따르고, 해당 없는 항목은 지운다
+- PR을 올리기 전에 안티그래비티(`agy`)로 적대적 리뷰를 한다. 비밀 파일이 없도록 커밋된 파일만 복제한 폴더에서 돌린다
+- PR을 올리면 `@coderabbitai review` 댓글을 단다. AI 리뷰의 지적은 코드와 맞춰 보고 맞는 것만 고친다
 
 ## Agent skills
 
