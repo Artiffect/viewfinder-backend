@@ -28,7 +28,7 @@ async function check(now, env) {
   const traffic = `이번 달 트래픽 ${(bytes / 1e9).toFixed(1)}GB / 10,000GB`;
   if (bytes >= STOP_AT) {
     if (await stopServer(oci, env.SERVER_ID)) {
-      await send(env, `서버를 껐어요. ${traffic}\n이번 달에는 다시 켜도 1시간 안에 또 꺼져요.`);
+      await send(env, `서버를 끄는 중이에요. ${traffic}\n이번 달에는 다시 켜도 1시간 안에 또 꺼져요.`);
     }
   } else if (bytes >= WARN_AT) {
     await sendOnce(env, `traffic-${month}`, `트래픽이 많아요. ${traffic}\n8,000GB가 되면 서버를 꺼요.`);
@@ -52,6 +52,7 @@ async function sentBytes(oci, start, now) {
   const series = await oci.request("POST", `telemetry.${REGION}.oraclecloud.com`, path, {
     namespace: "oci_internet_gateway",
     query: "BytesToIgw[1h].sum()",
+    resolution: "1h", // 쿼리 간격과 같아야 같은 트래픽을 겹쳐 세지 않는다
     startTime: start.toISOString(),
     endTime: now.toISOString(),
   });

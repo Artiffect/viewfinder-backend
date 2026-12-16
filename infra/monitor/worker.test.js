@@ -32,7 +32,10 @@ globalThis.fetch = async (address, { method, headers, body }) => {
   checkSignature(url, method, headers, body);
   const service = url.host.split(".")[0];
   if (service === oci.fail) return new Response("{}", { status: 500 });
-  if (service === "telemetry") return Response.json([{ aggregatedDatapoints: [{ value: oci.bytes }, { value: 0 }] }]);
+  if (service === "telemetry") {
+    assert.equal(JSON.parse(new TextDecoder().decode(body)).resolution, "1h");
+    return Response.json([{ aggregatedDatapoints: [{ value: oci.bytes }, { value: 0 }] }]);
+  }
   if (service === "usageapi") return Response.json({ items: [{ computedAmount: oci.cost, currency: "USD" }] });
   assert.equal(url.pathname, "/20160918/instances/server");
   if (method === "POST") {
