@@ -49,7 +49,7 @@
 | 지도·사진 | MapLibre + OpenFreeMap, Cloudflare R2 |
 | 문서 | 스웨거(springdoc) → 웹 타입 자동 생성 |
 | 배포 | 오라클 A1 한 대, Docker, Nginx, GitHub Actions |
-| 모니터링 | Grafana Cloud(지표, 로그), UptimeRobot(접속 확인), 알림은 디스코드 |
+| 모니터링 | Grafana Cloud(지표, 로그), Cloudflare Workers(접속·트래픽·요금 확인), 알림은 텔레그램 |
 
 - 서버는 하나, 기능 모듈은 4개: `member`, `shot`, `community`, `notification`
 - `common`: 사진 변환, GPS 삭제, R2 저장, 오류 응답. `boot`: 실행과 설정

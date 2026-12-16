@@ -16,3 +16,8 @@ variable "alert_email" {
   type      = string
   sensitive = true # plan 출력에 이메일이 보이지 않게
 }
+
+variable "monitor_public_key" {
+  description = "감시 전용 계정의 공개 키(PEM)"
+  type        = string
+}

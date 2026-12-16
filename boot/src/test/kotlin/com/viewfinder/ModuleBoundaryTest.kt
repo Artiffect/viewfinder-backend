@@ -9,7 +9,9 @@ class ModuleBoundaryTest {
 
     @Test
     fun `모듈은 다른 모듈의 api만 쓴다`() {
-        assertThat(modules.map { it.identifier.toString() }).containsExactlyInAnyOrder("common", "member", "shot", "community", "notification")
+        assertThat(
+            modules.map { it.identifier.toString() },
+        ).containsExactlyInAnyOrder("common", "member", "shot", "community", "notification")
         modules.verify()
     }
 }
