@@ -1,5 +1,7 @@
 package com.viewfinder.member.app
 
+import com.viewfinder.common.AppException
+import com.viewfinder.common.ErrorCode
 import com.viewfinder.member.outbound.LoginStore
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -7,7 +9,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory
 import org.springframework.data.redis.core.StringRedisTemplate
-import org.springframework.web.server.ResponseStatusException
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -56,7 +57,7 @@ class RefreshTest {
         at: Instant,
     ) {
         assertThatThrownBy { refresh(token, at) }
-            .isInstanceOfSatisfying(ResponseStatusException::class.java) { assertThat(it.statusCode.value()).isEqualTo(401) }
+            .isInstanceOfSatisfying(AppException::class.java) { assertThat(it.code).isEqualTo(ErrorCode.LOGIN_REQUIRED) }
     }
 
     private companion object {

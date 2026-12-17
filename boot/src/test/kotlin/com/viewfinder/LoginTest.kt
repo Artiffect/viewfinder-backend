@@ -1,5 +1,6 @@
 package com.viewfinder
 
+import com.viewfinder.common.RsData
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -40,7 +41,7 @@ class LoginTest(
 
     @Test
     fun `없는 계정이면 400이다`() {
-        post("/api/dev/login", """{"account":"C"}""").expectStatus().isBadRequest
+        post("/api/dev/login", """{"account":"C"}""").expectStatus().isBadRequest.expectCode("BAD_REQUEST")
     }
 
     @Test
@@ -51,6 +52,7 @@ class LoginTest(
             .exchange()
             .expectStatus()
             .isUnauthorized
+            .expectCode("LOGIN_REQUIRED")
     }
 
     @Test
@@ -60,8 +62,8 @@ class LoginTest(
 
         assertThat(me(refreshed.access)).isEqualTo(me(login.access))
 
-        post("/api/auth/logout", refreshed.refresh.asBody()).expectStatus().isNoContent
-        refresh(refreshed.refresh).expectStatus().isUnauthorized
+        post("/api/auth/logout", refreshed.refresh.asBody()).expectStatus().isOk
+        refresh(refreshed.refresh).expectStatus().isUnauthorized.expectCode("LOGIN_REQUIRED")
     }
 
     @Test
@@ -70,7 +72,7 @@ class LoginTest(
 
         redis.dockerClient.pauseContainerCmd(redis.containerId).exec()
         try {
-            refresh(login.refresh).expectStatus().isEqualTo(503)
+            refresh(login.refresh).expectStatus().isEqualTo(503).expectCode("SERVICE_UNAVAILABLE")
             me(login.access)
         } finally {
             redis.dockerClient.unpauseContainerCmd(redis.containerId).exec()
@@ -108,10 +110,14 @@ class LoginTest(
             .exchange()
             .expectStatus()
             .isOk
-            .json()
+            .data()
 
-    private fun RestTestClient.ResponseSpec.tokens() = json().let { Login(it["accessToken"] as String, it["refreshToken"] as String) }
+    private fun RestTestClient.ResponseSpec.tokens() = data().let { Login(it["accessToken"] as String, it["refreshToken"] as String) }
 
-    private fun RestTestClient.ResponseSpec.json() =
-        expectBody(object : ParameterizedTypeReference<Map<String, Any?>>() {}).returnResult().responseBody!!
+    private fun RestTestClient.ResponseSpec.data() =
+        expectBody(object : ParameterizedTypeReference<RsData<Map<String, Any?>>>() {}).returnResult().responseBody!!.data
+
+    private fun RestTestClient.ResponseSpec.expectCode(code: String) {
+        expectBody().jsonPath("$.code").isEqualTo(code)
+    }
 }

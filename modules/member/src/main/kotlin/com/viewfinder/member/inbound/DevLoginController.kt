@@ -1,5 +1,6 @@
 package com.viewfinder.member.inbound
 
+import com.viewfinder.common.RsData
 import com.viewfinder.member.app.DevAccount
 import com.viewfinder.member.app.DevLoginFacade
 import com.viewfinder.member.app.Tokens
@@ -16,7 +17,7 @@ internal class DevLoginController(
     @PostMapping("/api/dev/login")
     fun login(
         @RequestBody request: DevLoginRequest,
-    ): Tokens = facade.login(request.account)
+    ): RsData<Tokens> = RsData(data = facade.login(request.account))
 }
 
 internal data class DevLoginRequest(

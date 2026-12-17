@@ -1,12 +1,12 @@
 package com.viewfinder.member.app
 
+import com.viewfinder.common.AppException
+import com.viewfinder.common.ErrorCode
 import com.viewfinder.member.domain.RefreshToken
 import com.viewfinder.member.outbound.LoginStore
 import com.viewfinder.member.outbound.Rotation
 import org.slf4j.LoggerFactory
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
-import org.springframework.web.server.ResponseStatusException
 import java.time.Instant
 
 @Service
@@ -33,5 +33,5 @@ internal class RefreshUseCase(
         }
     }
 
-    private fun loginAgain() = ResponseStatusException(HttpStatus.UNAUTHORIZED)
+    private fun loginAgain() = AppException(ErrorCode.LOGIN_REQUIRED)
 }
