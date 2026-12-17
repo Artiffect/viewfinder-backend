@@ -5,6 +5,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # 테이블은 Flyway만 바꾼다
+  data:
+    redis:
+      timeout: 2s # 기본값은 60초라 Redis가 멈추면 요청이 쌓인다
+      connect-timeout: 2s
   modulith:
     runtime:
       flyway-enabled: true # 모듈마다 자기 테이블만 관리한다

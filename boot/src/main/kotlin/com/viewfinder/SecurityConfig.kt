@@ -18,7 +18,7 @@ class SecurityConfig {
             .authorizeHttpRequests {
                 // 막으면 400, 404 같은 오류가 모두 401로 바뀐다
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                it.requestMatchers(HttpMethod.POST, "/api/dev/login").permitAll()
+                it.requestMatchers(HttpMethod.POST, "/api/dev/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                 it.anyRequest().authenticated()
             }.oauth2ResourceServer { it.jwt { } }
             .build()

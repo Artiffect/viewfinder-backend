@@ -8,8 +8,8 @@ import org.springframework.transaction.annotation.Transactional
 @ConditionalOnBooleanProperty("viewfinder.dev")
 internal class DevLoginFacade(
     private val findDevMember: FindDevMemberUseCase,
-    private val accessTokens: AccessTokenSupport,
+    private val logins: LoginSupport,
 ) {
     @Transactional
-    fun login(account: DevAccount): String = accessTokens.issue(findDevMember(account))
+    fun login(account: DevAccount): Tokens = logins.start(findDevMember(account))
 }
