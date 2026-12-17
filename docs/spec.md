@@ -54,7 +54,7 @@
 - 서버는 하나, 기능 모듈은 4개: `member`, `shot`, `community`, `notification`
 - `common`: 사진 변환, GPS 삭제, R2 저장, 오류 응답. `boot`: 실행과 설정
 - 물어볼 때는 `community → shot → member` 한 방향 호출, 알릴 때는 이벤트
-- 모듈 안은 Facade → UseCase → Support. ID는 UUIDv7
+- 모듈 안은 Facade → UseCase → Support. ID는 `Long` 자동 증가
 
 ## 5. 이슈 목록
 
