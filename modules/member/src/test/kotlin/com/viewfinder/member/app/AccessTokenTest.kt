@@ -1,0 +1,52 @@
+package com.viewfinder.member.app
+
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Test
+import org.springframework.core.io.ByteArrayResource
+import org.springframework.security.oauth2.jwt.JwtValidationException
+import java.security.KeyPair
+import java.time.Instant
+import java.util.Base64
+
+class AccessTokenTest {
+    private val config = TokenConfig()
+    private val keys = config.tokenKeys(file = null, dev = true)
+    private val decoder = config.jwtDecoder(keys)
+    private val memberId = 1L
+
+    @Test
+    fun `10분이 되기 직전까지 회원 번호를 알 수 있다`() {
+        val token = issue(Instant.now().minusSeconds(590))
+
+        assertThat(decoder.decode(token).subject).isEqualTo(memberId.toString())
+    }
+
+    @Test
+    fun `10분이 지나면 거절한다`() {
+        val token = issue(Instant.now().minusSeconds(601))
+
+        assertThatThrownBy { decoder.decode(token) }.isInstanceOf(JwtValidationException::class.java)
+    }
+
+    @Test
+    fun `키 파일로 서명하고 확인한다`() {
+        val loaded = config.tokenKeys(file = pem(keys), dev = false)
+
+        assertThat(loaded.public).isEqualTo(keys.public)
+        assertThat(loaded.private).isEqualTo(keys.private)
+    }
+
+    @Test
+    fun `개발용이 아닌데 키가 없으면 켜지지 않는다`() {
+        assertThatThrownBy { config.tokenKeys(file = null, dev = false) }
+            .isInstanceOf(IllegalStateException::class.java)
+    }
+
+    private fun issue(now: Instant) = AccessTokenSupport(config.jwtEncoder(keys)).issue(memberId, now)
+
+    private fun pem(keys: KeyPair): ByteArrayResource {
+        val body = Base64.getMimeEncoder().encodeToString(keys.private.encoded)
+        return ByteArrayResource("-----BEGIN PRIVATE KEY-----\n$body\n-----END PRIVATE KEY-----".toByteArray())
+    }
+}

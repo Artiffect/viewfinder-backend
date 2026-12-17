@@ -8,7 +8,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = ["viewfinder.dev=true"])
 class DatabaseTest {
     @Test
     fun `Flyway로 만든 테이블이 엔티티와 맞는다`() {
