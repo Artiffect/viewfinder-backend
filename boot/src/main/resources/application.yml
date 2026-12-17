@@ -5,3 +5,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # 테이블은 Flyway만 바꾼다
+  modulith:
+    runtime:
+      flyway-enabled: true # 모듈마다 자기 테이블만 관리한다
