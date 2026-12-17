@@ -3,6 +3,7 @@ package com.viewfinder.member.app
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.springframework.mock.env.MockEnvironment
 import org.springframework.security.oauth2.jwt.JwtValidationException
 import java.security.KeyPair
 import java.time.Instant
@@ -10,7 +11,7 @@ import java.util.Base64
 
 class AccessTokenTest {
     private val config = TokenConfig()
-    private val keys = config.tokenKeys(key = "", dev = true)
+    private val keys = config.tokenKeys(key = "", dev = true, MockEnvironment())
     private val decoder = config.jwtDecoder(keys)
     private val memberId = 1L
 
@@ -30,7 +31,7 @@ class AccessTokenTest {
 
     @Test
     fun `넣어 준 키로 서명하고 확인한다`() {
-        val loaded = config.tokenKeys(key = pem(keys), dev = false)
+        val loaded = config.tokenKeys(key = pem(keys), dev = false, MockEnvironment())
 
         assertThat(loaded.public).isEqualTo(keys.public)
         assertThat(loaded.private).isEqualTo(keys.private)
@@ -38,13 +39,21 @@ class AccessTokenTest {
 
     @Test
     fun `개발용이 아닌데 키가 없으면 켜지지 않는다`() {
-        assertThatThrownBy { config.tokenKeys(key = "", dev = false) }
+        assertThatThrownBy { config.tokenKeys(key = "", dev = false, MockEnvironment()) }
             .isInstanceOf(IllegalStateException::class.java)
     }
 
     @Test
     fun `배포용 키가 있는데 개발용이면 켜지지 않는다`() {
-        assertThatThrownBy { config.tokenKeys(key = pem(keys), dev = true) }
+        assertThatThrownBy { config.tokenKeys(key = pem(keys), dev = true, MockEnvironment()) }
+            .isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun `배포 환경인데 개발용이면 키가 비어 있어도 켜지지 않는다`() {
+        val production = MockEnvironment().apply { setActiveProfiles("prod") }
+
+        assertThatThrownBy { config.tokenKeys(key = "", dev = true, production) }
             .isInstanceOf(IllegalStateException::class.java)
     }
 

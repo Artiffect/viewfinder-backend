@@ -36,6 +36,7 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -64,6 +65,7 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -92,6 +94,7 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "dev-login-controller" ]
       }
     },

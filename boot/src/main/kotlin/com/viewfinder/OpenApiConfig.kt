@@ -6,6 +6,7 @@ import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
 import io.swagger.v3.oas.models.servers.Server
+import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -20,4 +21,8 @@ class OpenApiConfig {
             .components(Components().addSecuritySchemes("accessToken", accessToken))
             .addSecurityItem(SecurityRequirement().addList("accessToken"))
     }
+
+    @Bean
+    fun noTokenApis(): OpenApiCustomizer =
+        OpenApiCustomizer { api -> SecurityConfig.NO_TOKEN.forEach { api.paths[it]?.post?.security = emptyList() } }
 }

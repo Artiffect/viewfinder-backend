@@ -35,8 +35,8 @@ class SecurityConfig {
                 it.authenticationEntryPoint { request, response, e -> errors.resolveException(request, response, null, e) }
             }.build()
 
-    private companion object {
+    companion object {
         val NO_TOKEN = arrayOf("/api/dev/login", "/api/auth/refresh", "/api/auth/logout")
-        val bearerToken = DefaultBearerTokenResolver()
+        private val bearerToken = DefaultBearerTokenResolver()
     }
 }

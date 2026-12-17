@@ -3,6 +3,7 @@ package com.viewfinder.member.app
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.env.Environment
 import org.springframework.security.converter.RsaKeyConverters
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtEncoder
@@ -25,9 +26,11 @@ internal class TokenConfig {
     fun tokenKeys(
         @Value("\${viewfinder.auth.private-key:}") key: String,
         @Value("\${viewfinder.dev:false}") dev: Boolean,
+        environment: Environment,
     ): KeyPair {
+        val production = key.isNotBlank() || environment.matchesProfiles("prod")
+        check(!dev || !production) { "배포 설정인데 viewfinder.dev가 켜져 있습니다. 누구나 관리자로 로그인할 수 있어 멈춥니다" }
         if (key.isNotBlank()) {
-            check(!dev) { "배포용 서명 키가 있는데 viewfinder.dev가 켜져 있습니다. 누구나 관리자로 로그인할 수 있어 멈춥니다" }
             val privateKey = RsaKeyConverters.pkcs8().convert(key.byteInputStream()) as RSAPrivateCrtKey
             val publicKey = RSAPublicKeySpec(privateKey.modulus, privateKey.publicExponent)
             return KeyPair(KeyFactory.getInstance("RSA").generatePublic(publicKey), privateKey)
