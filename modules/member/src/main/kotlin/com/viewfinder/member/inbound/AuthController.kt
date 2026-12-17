@@ -1,0 +1,31 @@
+package com.viewfinder.member.inbound
+
+import com.viewfinder.common.RsData
+import com.viewfinder.member.app.AuthFacade
+import com.viewfinder.member.app.Tokens
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+internal class AuthController(
+    private val facade: AuthFacade,
+) {
+    @PostMapping("/api/auth/refresh")
+    fun refresh(
+        @RequestBody request: RefreshTokenRequest,
+    ): RsData<Tokens> = RsData(data = facade.refresh(request.refreshToken))
+
+    @PostMapping("/api/auth/logout")
+    fun logout(
+        @RequestBody request: RefreshTokenRequest,
+    ): RsData<Unit?> {
+        facade.logout(request.refreshToken)
+        return RsData(data = null)
+    }
+}
+
+// data class로 만들면 로그에 토큰이 그대로 찍힐 수 있다
+internal class RefreshTokenRequest(
+    val refreshToken: String,
+)

@@ -1,3 +1,26 @@
 spring:
   application:
     name: viewfinder
+  datasource:
+    hikari:
+      connection-timeout: 2000 # 기본값은 30초라 DB가 멈추면 요청이 쌓인다
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # 테이블은 Flyway만 바꾼다
+  data:
+    redis:
+      timeout: 2s # 기본값은 60초라 Redis가 멈추면 요청이 쌓인다
+      connect-timeout: 2s
+  modulith:
+    runtime:
+      flyway-enabled: true # 모듈마다 자기 테이블만 관리한다
+
+springdoc:
+  api-docs:
+    enabled: false # 개발과 테스트에서만 켠다
+  swagger-ui:
+    enabled: false
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
