@@ -20,5 +20,3 @@ internal class Member(
     var id: Long? = null
         protected set
 }
-
-internal enum class Role { USER, ADMIN }
