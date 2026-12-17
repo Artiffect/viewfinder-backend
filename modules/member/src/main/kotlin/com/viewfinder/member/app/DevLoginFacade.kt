@@ -1,11 +1,11 @@
 package com.viewfinder.member.app
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
-@ConditionalOnBooleanProperty("viewfinder.dev")
+@Profile("dev", "test")
 internal class DevLoginFacade(
     private val findDevMember: FindDevMemberUseCase,
     private val logins: LoginSupport,

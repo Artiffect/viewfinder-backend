@@ -18,12 +18,13 @@ internal class RefreshUseCase(
 
     operator fun invoke(
         refreshToken: String,
-        now: Instant = Instant.now(),
+        now: Instant? = null,
     ): Tokens {
         val token = RefreshToken.parse(refreshToken) ?: throw loginAgain()
         val login = logins.find(token) ?: throw loginAgain()
         val next = token.next(login.key)
-        when (logins.rotate(token, next, now)) {
+        // Redis에서 찾는 시간이 10초 유예에서 빠지지 않게, 바꾸기 직전의 시각을 쓴다
+        when (logins.rotate(token, next, now ?: Instant.now())) {
             Rotation.OK -> return Tokens(accessTokens.issue(login.memberId), next.value)
             Rotation.GONE -> throw loginAgain()
             Rotation.REUSED -> {

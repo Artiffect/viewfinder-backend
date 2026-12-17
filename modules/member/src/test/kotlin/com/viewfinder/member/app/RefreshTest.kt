@@ -22,8 +22,12 @@ class RefreshTest {
             afterPropertiesSet()
             start()
         }
-    private val logins = LoginStore(StringRedisTemplate(connection))
-    private val accessTokens = TokenConfig().run { AccessTokenSupport(jwtEncoder(tokenKeys(key = "", dev = true, MockEnvironment()))) }
+    private val template = StringRedisTemplate(connection)
+    private val logins = LoginStore(template)
+    private val accessTokens =
+        TokenConfig().run {
+            AccessTokenSupport(jwtEncoder(tokenKeys(key = "", MockEnvironment().apply { setActiveProfiles("dev") })))
+        }
     private val refresh = RefreshUseCase(logins, accessTokens)
     private val now = Instant.now()
     private val first = LoginSupport(logins, accessTokens).start(memberId = 1).refreshToken
@@ -49,6 +53,13 @@ class RefreshTest {
     }
 
     @Test
+    fun `로그인은 14일 뒤에 지워진다`() {
+        val key = "member:login:${first.substringBefore('.')}"
+
+        assertThat(template.getExpire(key)).isBetween(14 * DAY - 60, 14 * DAY)
+    }
+
+    @Test
     fun `모양이 틀린 토큰은 거절한다`() {
         assertLoginAgain("가짜", now)
     }
@@ -62,6 +73,8 @@ class RefreshTest {
     }
 
     private companion object {
+        const val DAY = 24 * 60 * 60L
+
         @Container
         val redis: GenericContainer<*> = GenericContainer("redis:8").withExposedPorts(6379)
     }

@@ -15,9 +15,14 @@ internal class LoginStore(
         token: RefreshToken,
         memberId: Long,
     ) {
-        val login = mapOf("memberId" to "$memberId", "key" to RefreshToken.randomText(32), "hash" to token.hash())
-        redis.opsForHash<String, String>().putAll(redisKey(token), login)
-        redis.expire(redisKey(token), VALID_FOR)
+        redis.execute(
+            SAVE,
+            listOf(redisKey(token)),
+            "$memberId",
+            RefreshToken.randomText(32),
+            token.hash(),
+            "${VALID_FOR.toMillis()}",
+        )
     }
 
     fun find(token: RefreshToken): Login? {
@@ -52,6 +57,16 @@ internal class LoginStore(
     private companion object {
         val VALID_FOR: Duration = Duration.ofDays(14)
         val GRACE: Duration = Duration.ofSeconds(10)
+
+        // 저장과 만료 설정 사이에 서버가 꺼지면 지워지지 않는 로그인이 남아서 한 번에 처리한다
+        val SAVE: RedisScript<Long> =
+            RedisScript.of(
+                """
+                redis.call('HSET', KEYS[1], 'memberId', ARGV[1], 'key', ARGV[2], 'hash', ARGV[3])
+                return redis.call('PEXPIRE', KEYS[1], ARGV[4])
+                """.trimIndent(),
+                Long::class.javaObjectType,
+            )
 
         // 확인과 교체 사이에 다른 요청이 끼어들면 로그아웃한 기기가 되살아날 수 있어 한 번에 처리한다
         val ROTATE: RedisScript<String> =
