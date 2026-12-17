@@ -2,7 +2,6 @@ package com.viewfinder
 
 import com.viewfinder.common.AppException
 import com.viewfinder.common.ErrorCode
-import org.springframework.dao.DataAccessException
 import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.dao.QueryTimeoutException
 import org.springframework.http.HttpHeaders
@@ -11,6 +10,7 @@ import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.AuthenticationException
+import org.springframework.transaction.CannotCreateTransactionException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
@@ -24,8 +24,12 @@ class ErrorHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler
     fun noLogin(e: AuthenticationException): ProblemDetail = problem(ErrorCode.LOGIN_REQUIRED)
 
-    @ExceptionHandler(DataAccessResourceFailureException::class, QueryTimeoutException::class)
-    fun storageDown(e: DataAccessException): ProblemDetail {
+    @ExceptionHandler(
+        DataAccessResourceFailureException::class,
+        QueryTimeoutException::class,
+        CannotCreateTransactionException::class,
+    )
+    fun storageDown(e: RuntimeException): ProblemDetail {
         logger.error("DB나 Redis가 응답하지 않음", e)
         return problem(ErrorCode.SERVICE_UNAVAILABLE)
     }

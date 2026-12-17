@@ -22,7 +22,7 @@ class RefreshTest {
             start()
         }
     private val logins = LoginStore(StringRedisTemplate(connection))
-    private val accessTokens = TokenConfig().run { AccessTokenSupport(jwtEncoder(tokenKeys(file = null, dev = true))) }
+    private val accessTokens = TokenConfig().run { AccessTokenSupport(jwtEncoder(tokenKeys(key = "", dev = true))) }
     private val refresh = RefreshUseCase(logins, accessTokens)
     private val now = Instant.now()
     private val first = LoginSupport(logins, accessTokens).start(memberId = 1).refreshToken

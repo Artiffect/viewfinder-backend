@@ -69,6 +69,21 @@ class LoginTest(
     }
 
     @Test
+    fun `못 쓰는 접근 토큰이 같이 와도 재발급된다`() {
+        val login = login("A")
+
+        client
+            .post()
+            .uri("/api/auth/refresh")
+            .header("Authorization", "Bearer expired")
+            .contentType(APPLICATION_JSON)
+            .body(login.refresh.asBody())
+            .exchange()
+            .expectStatus()
+            .isOk
+    }
+
+    @Test
     fun `Redis가 멈추면 재발급만 503이고, 돌아오면 로그인이 유지된다`() {
         val login = login("A")
 

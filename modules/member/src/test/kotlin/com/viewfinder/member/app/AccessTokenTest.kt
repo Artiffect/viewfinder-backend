@@ -3,7 +3,6 @@ package com.viewfinder.member.app
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
-import org.springframework.core.io.ByteArrayResource
 import org.springframework.security.oauth2.jwt.JwtValidationException
 import java.security.KeyPair
 import java.time.Instant
@@ -11,7 +10,7 @@ import java.util.Base64
 
 class AccessTokenTest {
     private val config = TokenConfig()
-    private val keys = config.tokenKeys(file = null, dev = true)
+    private val keys = config.tokenKeys(key = "", dev = true)
     private val decoder = config.jwtDecoder(keys)
     private val memberId = 1L
 
@@ -30,8 +29,8 @@ class AccessTokenTest {
     }
 
     @Test
-    fun `키 파일로 서명하고 확인한다`() {
-        val loaded = config.tokenKeys(file = pem(keys), dev = false)
+    fun `넣어 준 키로 서명하고 확인한다`() {
+        val loaded = config.tokenKeys(key = pem(keys), dev = false)
 
         assertThat(loaded.public).isEqualTo(keys.public)
         assertThat(loaded.private).isEqualTo(keys.private)
@@ -39,14 +38,20 @@ class AccessTokenTest {
 
     @Test
     fun `개발용이 아닌데 키가 없으면 켜지지 않는다`() {
-        assertThatThrownBy { config.tokenKeys(file = null, dev = false) }
+        assertThatThrownBy { config.tokenKeys(key = "", dev = false) }
+            .isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun `배포용 키가 있는데 개발용이면 켜지지 않는다`() {
+        assertThatThrownBy { config.tokenKeys(key = pem(keys), dev = true) }
             .isInstanceOf(IllegalStateException::class.java)
     }
 
     private fun issue(now: Instant) = AccessTokenSupport(config.jwtEncoder(keys)).issue(memberId, now)
 
-    private fun pem(keys: KeyPair): ByteArrayResource {
+    private fun pem(keys: KeyPair): String {
         val body = Base64.getMimeEncoder().encodeToString(keys.private.encoded)
-        return ByteArrayResource("-----BEGIN PRIVATE KEY-----\n$body\n-----END PRIVATE KEY-----".toByteArray())
+        return "-----BEGIN PRIVATE KEY-----\n$body\n-----END PRIVATE KEY-----"
     }
 }

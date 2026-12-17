@@ -1,6 +1,9 @@
 spring:
   application:
     name: viewfinder
+  datasource:
+    hikari:
+      connection-timeout: 2000 # 기본값은 30초라 DB가 멈추면 요청이 쌓인다
   jpa:
     open-in-view: false
     hibernate:

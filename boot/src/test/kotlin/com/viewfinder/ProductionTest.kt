@@ -56,7 +56,7 @@ class ProductionTest(
                     .generateKeyPair()
                     .private.encoded
             val pem = "-----BEGIN PRIVATE KEY-----\n${Base64.getMimeEncoder().encodeToString(key)}\n-----END PRIVATE KEY-----"
-            registry.add("JWT_PRIVATE_KEY") { "base64:" + Base64.getEncoder().encodeToString(pem.toByteArray()) }
+            registry.add("JWT_PRIVATE_KEY") { pem }
         }
     }
 }
