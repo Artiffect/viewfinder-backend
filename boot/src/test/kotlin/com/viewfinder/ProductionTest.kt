@@ -17,18 +17,30 @@ import java.util.Base64
 @ActiveProfiles("prod")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 class ProductionTest(
-    @LocalServerPort private val port: Int,
+    @LocalServerPort port: Int,
 ) {
+    private val client = RestTestClient.bindToServer().baseUrl("http://localhost:$port").build()
+
     @Test
-    fun `운영 설정에는 개발용 로그인 주소가 없다`() {
-        RestTestClient
-            .bindToServer()
-            .baseUrl("http://localhost:$port")
-            .build()
+    fun `배포 설정에는 개발용 로그인과 API 문서 주소가 없다`() {
+        client
             .post()
-            .uri("/api/dev/login")
-            .contentType(APPLICATION_JSON)
+            .uri(
+                "/api/dev/login",
+            ).contentType(APPLICATION_JSON)
             .body("""{"account":"ADMIN"}""")
+            .exchange()
+            .expectStatus()
+            .isNotFound
+        client
+            .get()
+            .uri("/v3/api-docs")
+            .exchange()
+            .expectStatus()
+            .isNotFound
+        client
+            .get()
+            .uri("/swagger-ui/index.html")
             .exchange()
             .expectStatus()
             .isNotFound

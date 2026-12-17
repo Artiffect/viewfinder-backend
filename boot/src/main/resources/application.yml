@@ -12,3 +12,12 @@ spring:
   modulith:
     runtime:
       flyway-enabled: true # 모듈마다 자기 테이블만 관리한다
+
+springdoc:
+  api-docs:
+    enabled: false # 개발과 테스트에서만 켠다
+  swagger-ui:
+    enabled: false
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
