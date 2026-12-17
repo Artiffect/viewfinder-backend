@@ -31,5 +31,5 @@ dependencies {
 // compose.yaml이 있는 저장소 맨 위에서 실행해야 DB가 같이 켜진다
 tasks.bootRun {
     workingDir = rootDir
-    args("--viewfinder.dev=true")
+    args("--spring.profiles.active=dev")
 }

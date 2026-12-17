@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDO
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType.APPLICATION_JSON
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -13,6 +14,7 @@ import java.security.KeyPairGenerator
 import java.util.Base64
 
 @Import(TestDatabase::class)
+@ActiveProfiles("prod")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 class ProductionTest(
     @LocalServerPort private val port: Int,
@@ -42,7 +44,7 @@ class ProductionTest(
                     .generateKeyPair()
                     .private.encoded
             val pem = "-----BEGIN PRIVATE KEY-----\n${Base64.getMimeEncoder().encodeToString(key)}\n-----END PRIVATE KEY-----"
-            registry.add("viewfinder.auth.private-key") { "base64:" + Base64.getEncoder().encodeToString(pem.toByteArray()) }
+            registry.add("JWT_PRIVATE_KEY") { "base64:" + Base64.getEncoder().encodeToString(pem.toByteArray()) }
         }
     }
 }

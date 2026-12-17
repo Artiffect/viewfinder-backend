@@ -10,11 +10,13 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.MediaType.APPLICATION_JSON
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.testcontainers.containers.GenericContainer
 
 @Import(TestDatabase::class)
-@SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["viewfinder.dev=true"])
+@ActiveProfiles("test")
+@SpringBootTest(webEnvironment = RANDOM_PORT)
 class LoginTest(
     @LocalServerPort port: Int,
     @Autowired private val redis: GenericContainer<*>,

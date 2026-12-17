@@ -1,0 +1,13 @@
+# 값은 서버의 환경 변수로 넣는다. 여기에 직접 적지 않는다
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+
+viewfinder:
+  auth:
+    private-key: ${JWT_PRIVATE_KEY}

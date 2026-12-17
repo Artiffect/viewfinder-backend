@@ -32,7 +32,7 @@ internal class TokenConfig {
             val publicKey = RSAPublicKeySpec(privateKey.modulus, privateKey.publicExponent)
             return KeyPair(KeyFactory.getInstance("RSA").generatePublic(publicKey), privateKey)
         }
-        check(dev) { "토큰 서명 키가 없습니다. viewfinder.auth.private-key에 키 파일 위치를 넣으세요" }
+        check(dev) { "토큰 서명 키가 없습니다. 내 컴퓨터라면 dev 프로필로 켜세요" }
         return KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
     }
 
