@@ -25,4 +25,14 @@ class OpenApiConfig {
     @Bean
     fun noTokenApis(): OpenApiCustomizer =
         OpenApiCustomizer { api -> SecurityConfig.NO_TOKEN.forEach { api.paths[it]?.post?.security = emptyList() } }
+
+    // springdoc은 비어 있을 수 있는 enum의 허용값에 null을 넣지 않는다
+    @Bean
+    fun nullableEnums(): OpenApiCustomizer =
+        OpenApiCustomizer { api ->
+            api.components.schemas.values
+                .flatMap { it.properties.orEmpty().values }
+                .filter { "null" in it.types.orEmpty() && it.enum != null && null !in it.enum }
+                .forEach { it.addEnumItemObject(null) }
+        }
 }

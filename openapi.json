@@ -218,7 +218,7 @@
           },
           "shootingMode" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "MANUAL", "AUTO", "APERTURE_PRIORITY", "SHUTTER_PRIORITY" ]
+            "enum" : [ "MANUAL", "AUTO", "APERTURE_PRIORITY", "SHUTTER_PRIORITY", null ]
           },
           "shutterSeconds" : {
             "type" : [ "number", "null" ],
@@ -226,7 +226,7 @@
           },
           "whiteBalance" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "AUTO", "MANUAL" ]
+            "enum" : [ "AUTO", "MANUAL", null ]
           }
         }
       },
