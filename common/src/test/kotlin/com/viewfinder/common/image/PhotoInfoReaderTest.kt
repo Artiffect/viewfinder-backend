@@ -1,5 +1,8 @@
 package com.viewfinder.common.image
 
+import com.drew.lang.Rational
+import com.drew.metadata.Metadata
+import com.drew.metadata.exif.GpsDirectory
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
@@ -38,12 +41,29 @@ class PhotoInfoReaderTest {
     }
 
     @Test
+    fun `위도가 90을 넘거나 0으로 나눈 값이면 위치가 없는 것으로 본다`() {
+        assertThat(location(Rational(90, 1))!!.latitude).isEqualTo(90.0)
+        assertThat(location(Rational(1, 0))).isNull()
+        assertThat(location(Rational(91, 1))).isNull()
+    }
+
+    @Test
     fun `정보를 읽을 수 없으면 비워 둔다`() {
         val metadata = readMetadata(folder.resolve("photo").also { it.writeBytes(byteArrayOf(1, 2, 3)) })
 
         assertThat(metadata.orientation()).isEqualTo(1)
         assertThat(metadata.toPhotoInfo().camera).isNull()
         assertThat(metadata.toPhotoInfo().location).isNull()
+    }
+
+    private fun location(latitude: Rational): PhotoLocation? {
+        val zero = Rational(0, 1)
+        val gps = GpsDirectory()
+        gps.setString(GpsDirectory.TAG_LATITUDE_REF, "N")
+        gps.setRationalArray(GpsDirectory.TAG_LATITUDE, arrayOf(latitude, zero, zero))
+        gps.setString(GpsDirectory.TAG_LONGITUDE_REF, "E")
+        gps.setRationalArray(GpsDirectory.TAG_LONGITUDE, arrayOf(Rational(127, 1), zero, zero))
+        return Metadata().apply { addDirectory(gps) }.toPhotoInfo().location
     }
 
     private fun resource(name: String) = Path.of(javaClass.getResource("/image/$name")!!.toURI())

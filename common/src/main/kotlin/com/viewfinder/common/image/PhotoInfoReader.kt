@@ -47,11 +47,12 @@ fun Metadata.toPhotoInfo(): PhotoInfo {
                 4 -> ShootingMode.SHUTTER_PRIORITY
                 else -> null
             },
-        // 위치를 못 잡은 기기는 0, 0으로 적기도 한다
+        // 위치를 못 잡은 기기는 0, 0이나 지구에 없는 값을 적기도 한다
         location =
-            first<GpsDirectory>()?.geoLocation?.takeUnless { it.isZero }?.let {
-                PhotoLocation(it.latitude, it.longitude)
-            },
+            first<GpsDirectory>()
+                ?.geoLocation
+                ?.takeIf { !it.isZero && it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 }
+                ?.let { PhotoLocation(it.latitude, it.longitude) },
     )
 }
 
