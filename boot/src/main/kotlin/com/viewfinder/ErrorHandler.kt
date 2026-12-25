@@ -14,6 +14,7 @@ import org.springframework.transaction.CannotCreateTransactionException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
+import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 
 @RestControllerAdvice
@@ -39,6 +40,13 @@ class ErrorHandler : ResponseEntityExceptionHandler() {
         logger.error("예상하지 못한 오류", e)
         return problem(ErrorCode.INTERNAL_SERVER_ERROR)
     }
+
+    override fun handleMaxUploadSizeExceededException(
+        ex: MaxUploadSizeExceededException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> = ResponseEntity.status(status).body(problem(ErrorCode.IMAGE_TOO_LARGE))
 
     // 없는 주소, 잘못된 JSON처럼 스프링이 만드는 오류에도 code를 붙인다
     override fun createResponseEntity(

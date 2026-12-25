@@ -98,6 +98,40 @@
         "tags" : [ "dev-login-controller" ]
       }
     },
+    "/api/images" : {
+      "post" : {
+        "operationId" : "upload",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "photo" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "photo" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataUploadedImage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "image-controller" ]
+      }
+    },
     "/api/members/me" : {
       "get" : {
         "operationId" : "me",
@@ -145,6 +179,70 @@
           }
         },
         "required" : [ "id", "role" ]
+      },
+      "PhotoInfo" : {
+        "type" : "object",
+        "properties" : {
+          "aperture" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "camera" : {
+            "type" : [ "string", "null" ]
+          },
+          "exposureBias" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "focalLength" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "focalLength35mm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "iso" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "lens" : {
+            "type" : [ "string", "null" ]
+          },
+          "location" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/PhotoLocation"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "shootingMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "MANUAL", "AUTO", "APERTURE_PRIORITY", "SHUTTER_PRIORITY" ]
+          },
+          "shutterSeconds" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "whiteBalance" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "AUTO", "MANUAL" ]
+          }
+        }
+      },
+      "PhotoLocation" : {
+        "type" : "object",
+        "properties" : {
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "latitude", "longitude" ]
       },
       "RefreshTokenRequest" : {
         "type" : "object",
@@ -197,6 +295,21 @@
         },
         "required" : [ "msg", "resultCode" ]
       },
+      "RsDataUploadedImage" : {
+        "type" : "object",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/UploadedImage"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "resultCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "data", "msg", "resultCode" ]
+      },
       "Tokens" : {
         "type" : "object",
         "properties" : {
@@ -208,6 +321,36 @@
           }
         },
         "required" : [ "accessToken", "refreshToken" ]
+      },
+      "UploadedImage" : {
+        "type" : "object",
+        "properties" : {
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "info" : {
+            "$ref" : "#/components/schemas/PhotoInfo"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "viewUrl" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "zoomUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "height", "id", "info", "thumbnailUrl", "viewUrl", "width", "zoomUrl" ]
       }
     },
     "securitySchemes" : {

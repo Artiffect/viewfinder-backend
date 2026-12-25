@@ -3,3 +3,13 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# 테스트는 R2에 연결하지 않는다
+viewfinder:
+  image:
+    max-total-size: 1GB
+  r2:
+    endpoint: https://r2.invalid
+    bucket: test
+    access-key: test
+    secret-key: test

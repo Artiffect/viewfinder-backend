@@ -3,3 +3,13 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+viewfinder:
+  image:
+    max-total-size: 1GB
+  # compose.yaml의 저장소. 내 컴퓨터에서만 열리는 개발용 값이다
+  r2:
+    endpoint: http://localhost:9000
+    bucket: viewfinder-dev
+    access-key: viewfinder
+    secret-key: viewfinder-dev
