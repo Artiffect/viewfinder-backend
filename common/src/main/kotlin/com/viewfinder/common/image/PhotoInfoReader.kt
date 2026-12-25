@@ -9,6 +9,11 @@ import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.GpsDirectory
 import java.io.IOException
 import java.nio.file.Path
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+
+private val TAKEN_AT = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
 
 fun readMetadata(file: Path): Metadata =
     try {
@@ -24,7 +29,10 @@ fun Metadata.orientation(): Int = first<ExifIFD0Directory>()?.getInteger(ExifIFD
 fun Metadata.toPhotoInfo(): PhotoInfo {
     val camera = first<ExifIFD0Directory>()
     val shot = first<ExifSubIFDDirectory>()
+    val takenAt = shot?.text(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL)?.toTakenAt()
     return PhotoInfo(
+        takenDate = takenAt?.toLocalDate(),
+        takenTime = takenAt?.toLocalTime(),
         camera = camera?.text(ExifIFD0Directory.TAG_MODEL),
         lens = shot?.text(ExifSubIFDDirectory.TAG_LENS_MODEL),
         aperture = shot?.positive(ExifSubIFDDirectory.TAG_FNUMBER),
@@ -59,6 +67,14 @@ fun Metadata.toPhotoInfo(): PhotoInfo {
 private inline fun <reified T : Directory> Metadata.first(): T? = getFirstDirectoryOfType(T::class.java)
 
 private fun Directory.text(tag: Int): String? = getString(tag)?.trim { it.isWhitespace() || it == '\u0000' }?.ifEmpty { null }
+
+// 시계를 맞추지 않은 카메라는 0000:00:00처럼 없는 날짜를 적기도 한다
+private fun String.toTakenAt(): LocalDateTime? =
+    try {
+        LocalDateTime.parse(this, TAKEN_AT)
+    } catch (_: DateTimeParseException) {
+        null
+    }
 
 // 0으로 나눈 값이 들어 있는 파일도 있다
 private fun Directory.number(tag: Int): Double? = getDoubleObject(tag)?.takeIf { it.isFinite() }

@@ -525,6 +525,14 @@
             "type" : [ "number", "null" ],
             "format" : "double"
           },
+          "takenDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "takenTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
           "whiteBalance" : {
             "type" : [ "string", "null" ],
             "enum" : [ "AUTO", "MANUAL", null ]

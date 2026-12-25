@@ -2,6 +2,7 @@ package com.viewfinder.common.image
 
 import com.drew.lang.Rational
 import com.drew.metadata.Metadata
+import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.GpsDirectory
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
@@ -48,12 +49,33 @@ class PhotoInfoReaderTest {
     }
 
     @Test
+    fun `카메라에 적힌 날짜와 시각을 그대로 읽는다`() {
+        val info = takenAt("2026:12:20 17:10:05")
+
+        assertThat(info.takenDate).isEqualTo("2026-12-20")
+        assertThat(info.takenTime).isEqualTo("17:10:05")
+    }
+
+    @Test
+    fun `없는 날짜면 비워 둔다`() {
+        listOf("0000:00:00 00:00:00", "2026:13:01 10:00:00", "").forEach {
+            assertThat(takenAt(it).takenDate).describedAs(it).isNull()
+        }
+    }
+
+    @Test
     fun `정보를 읽을 수 없으면 비워 둔다`() {
         val metadata = readMetadata(folder.resolve("photo").also { it.writeBytes(byteArrayOf(1, 2, 3)) })
 
         assertThat(metadata.orientation()).isEqualTo(1)
         assertThat(metadata.toPhotoInfo().camera).isNull()
         assertThat(metadata.toPhotoInfo().location).isNull()
+    }
+
+    private fun takenAt(text: String): PhotoInfo {
+        val exif = ExifSubIFDDirectory()
+        exif.setString(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL, text)
+        return Metadata().apply { addDirectory(exif) }.toPhotoInfo()
     }
 
     private fun location(latitude: Rational): PhotoLocation? {
