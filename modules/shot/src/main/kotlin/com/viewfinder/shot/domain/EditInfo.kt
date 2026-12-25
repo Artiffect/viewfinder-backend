@@ -21,8 +21,8 @@ internal class EditInfo(
 ) {
     fun check() {
         if (app.isNullOrBlank()) throw AppException(ErrorCode.SHOT_EDIT_APP_REQUIRED)
-        checkLength(app, 100)
-        checkLength(memo, 500)
+        checkText(app, 100)
+        checkText(memo, 500)
         listOf(exposure, contrast, highlights, shadows, whites, blacks, tint, saturation, sharpness)
             .forEach { checkRange(it, -100.0..150.0) }
         checkRange(temperature, -100.0..50_000.0) // 5500K처럼 적는 앱도 있다

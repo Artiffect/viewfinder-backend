@@ -5,6 +5,7 @@ import com.viewfinder.common.ErrorCode
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.catchThrowableOfType
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class ShotTest {
     @Test
@@ -23,6 +24,20 @@ class ShotTest {
     fun `글은 1000자까지 쓴다`() {
         shot(content = "가".repeat(1000))
         assertThat(errorOf { shot(content = "가".repeat(1001)) }).isEqualTo(ErrorCode.SHOT_TEXT_TOO_LONG)
+    }
+
+    @Test
+    fun `DB에 저장할 수 없는 글자는 거절한다`() {
+        assertThat(errorOf { shot(content = "노을\u0000") }).isEqualTo(ErrorCode.SHOT_TEXT_INVALID)
+    }
+
+    @Test
+    fun `찍은 날짜는 1900년부터 2100년까지 받는다`() {
+        shot(shooting = ShootingInfo(takenDate = LocalDate.of(1900, 1, 1)))
+        shot(shooting = ShootingInfo(takenDate = LocalDate.of(2100, 12, 31)))
+        listOf(LocalDate.of(1899, 12, 31), LocalDate.of(2101, 1, 1)).forEach {
+            assertThat(errorOf { shot(shooting = ShootingInfo(takenDate = it)) }).isEqualTo(ErrorCode.SHOT_VALUE_OUT_OF_RANGE)
+        }
     }
 
     @Test

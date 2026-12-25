@@ -37,8 +37,8 @@ internal class SaveShotUseCase(
                 unedited = request.unedited,
                 edit = request.edit,
             )
-        images.use(memberId, request.imageId)
-        request.beforeImageId?.let { images.use(memberId, it) }
+        // 늘 같은 순서로 잠가야 동시에 온 요청이 서로를 기다리다 멈추지 않는다
+        listOfNotNull(request.imageId, request.beforeImageId).sorted().forEach { images.use(memberId, it) }
         return SavedShot(shots.save(shot).id!!)
     }
 }

@@ -3,11 +3,13 @@ package com.viewfinder.shot.domain
 import com.viewfinder.common.AppException
 import com.viewfinder.common.ErrorCode
 
-internal fun checkLength(
+internal fun checkText(
     text: String?,
     max: Int,
 ) {
-    if (text != null && text.length > max) throw AppException(ErrorCode.SHOT_TEXT_TOO_LONG)
+    if (text == null) return
+    if (text.length > max) throw AppException(ErrorCode.SHOT_TEXT_TOO_LONG)
+    if ('\u0000' in text) throw AppException(ErrorCode.SHOT_TEXT_INVALID) // PostgreSQL이 저장하지 못하는 글자
 }
 
 internal fun checkRange(

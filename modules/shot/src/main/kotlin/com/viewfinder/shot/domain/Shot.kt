@@ -81,7 +81,7 @@ internal class Shot(
     }
 
     private fun check() {
-        checkLength(content, 1000)
+        checkText(content, 1000)
         shooting?.check()
         location?.check()
         edit?.check()

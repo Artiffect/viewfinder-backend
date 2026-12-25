@@ -1,5 +1,7 @@
 package com.viewfinder.shot.domain
 
+import com.viewfinder.common.AppException
+import com.viewfinder.common.ErrorCode
 import com.viewfinder.common.image.ShootingMode
 import com.viewfinder.common.image.WhiteBalance
 import jakarta.persistence.Column
@@ -30,8 +32,9 @@ internal class ShootingInfo(
     val situation: Situation? = null,
 ) {
     fun check() {
-        checkLength(camera, 100)
-        checkLength(lens, 100)
+        takenDate?.let { if (it.year !in 1900..2100) throw AppException(ErrorCode.SHOT_VALUE_OUT_OF_RANGE) }
+        checkText(camera, 100)
+        checkText(lens, 100)
         listOf(aperture, shutterSeconds, iso?.toDouble(), focalLength, focalLength35mm?.toDouble())
             .forEach { checkRange(it, Double.MIN_VALUE..1_000_000.0) }
         checkRange(exposureBias, -100.0..100.0)
