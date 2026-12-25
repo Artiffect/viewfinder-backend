@@ -2,16 +2,14 @@ package com.viewfinder.common.image
 
 import com.viewfinder.common.AppException
 import com.viewfinder.common.ErrorCode
+import com.viewfinder.common.startOfToday
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.util.unit.DataSize
 import java.nio.file.Path
-import java.time.LocalDate
-import java.time.ZoneId
 
 private const val DAILY_LIMIT = 40
-private val KOREA = ZoneId.of("Asia/Seoul")
 
 @Service
 internal class UploadImageUseCase(
@@ -46,8 +44,7 @@ internal class UploadImageUseCase(
     }
 
     private fun checkDailyLimit(memberId: Long) {
-        val today = LocalDate.now(KOREA).atStartOfDay(KOREA).toInstant()
-        if (images.countByMemberIdAndCreatedAtGreaterThanEqual(memberId, today) >= DAILY_LIMIT) {
+        if (images.countByMemberIdAndCreatedAtGreaterThanEqual(memberId, startOfToday()) >= DAILY_LIMIT) {
             throw AppException(ErrorCode.IMAGE_DAILY_LIMIT)
         }
     }

@@ -149,6 +149,34 @@
         },
         "tags" : [ "member-controller" ]
       }
+    },
+    "/api/shots" : {
+      "post" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveShotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataSavedShot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shot-controller" ]
+      }
     }
   },
   "components" : {
@@ -162,6 +190,71 @@
           }
         },
         "required" : [ "account" ]
+      },
+      "EditInfo" : {
+        "type" : "object",
+        "properties" : {
+          "app" : {
+            "type" : [ "string", "null" ]
+          },
+          "blacks" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "contrast" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "exposure" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "highlights" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "memo" : {
+            "type" : [ "string", "null" ]
+          },
+          "saturation" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "shadows" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "sharpness" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "temperature" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "tint" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "whites" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          }
+        }
+      },
+      "Location" : {
+        "type" : "object",
+        "properties" : {
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "latitude", "longitude" ]
       },
       "MyInfo" : {
         "type" : "object",
@@ -268,6 +361,21 @@
         },
         "required" : [ "data", "msg", "resultCode" ]
       },
+      "RsDataSavedShot" : {
+        "type" : "object",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SavedShot"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "resultCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "data", "msg", "resultCode" ]
+      },
       "RsDataTokens" : {
         "type" : "object",
         "properties" : {
@@ -309,6 +417,115 @@
           }
         },
         "required" : [ "data", "msg", "resultCode" ]
+      },
+      "SaveShotRequest" : {
+        "type" : "object",
+        "properties" : {
+          "beforeImageId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "content" : {
+            "type" : [ "string", "null" ]
+          },
+          "edit" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/EditInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "imageId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          },
+          "location" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Location"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "shooting" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ShootingInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "unedited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "imageId" ]
+      },
+      "SavedShot" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "ShootingInfo" : {
+        "type" : "object",
+        "properties" : {
+          "aperture" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "camera" : {
+            "type" : [ "string", "null" ]
+          },
+          "exposureBias" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "focalLength" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "focalLength35mm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "iso" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "lens" : {
+            "type" : [ "string", "null" ]
+          },
+          "shootingMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "MANUAL", "AUTO", "APERTURE_PRIORITY", "SHUTTER_PRIORITY", null ]
+          },
+          "shutterSeconds" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "situation" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "PORTRAIT", "STREET", "INDOOR", null ]
+          },
+          "takenDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "takenTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "whiteBalance" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "AUTO", "MANUAL", null ]
+          }
+        }
       },
       "Tokens" : {
         "type" : "object",
