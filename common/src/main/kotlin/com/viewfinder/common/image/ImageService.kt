@@ -15,6 +15,18 @@ class ImageService internal constructor(
     private val store: ImageStore,
     private val events: ApplicationEventPublisher,
 ) {
+    fun files(imageId: Long): ImageFiles {
+        val image = images.findById(imageId).orElseThrow()
+        return ImageFiles(
+            id = imageId,
+            thumbnailUrl = store.url(image.thumbnailFile),
+            viewUrl = store.url(image.viewFile),
+            zoomUrl = store.url(image.zoomFile),
+            width = image.width,
+            height = image.height,
+        )
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     fun use(
         memberId: Long,
@@ -36,6 +48,15 @@ class ImageService internal constructor(
     @TransactionalEventListener
     internal fun deleteFiles(event: ImageDeleted) = event.files.forEach(store::delete)
 }
+
+class ImageFiles(
+    val id: Long,
+    val thumbnailUrl: String,
+    val viewUrl: String,
+    val zoomUrl: String,
+    val width: Int,
+    val height: Int,
+)
 
 internal class ImageDeleted(
     val files: List<String>,

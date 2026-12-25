@@ -177,10 +177,137 @@
         },
         "tags" : [ "shot-controller" ]
       }
+    },
+    "/api/shots/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataUnit"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shot-controller" ]
+      },
+      "get" : {
+        "operationId" : "mine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataMyShot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shot-controller" ]
+      },
+      "put" : {
+        "operationId" : "change",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeShotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataUnit"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shot-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "ChangeShotRequest" : {
+        "type" : "object",
+        "properties" : {
+          "beforeImageId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "content" : {
+            "type" : [ "string", "null" ]
+          },
+          "edit" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/EditInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          },
+          "location" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Location"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "shooting" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ShootingInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "unedited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "isPublic", "unedited" ]
+      },
       "DevLoginRequest" : {
         "type" : "object",
         "properties" : {
@@ -242,6 +369,33 @@
           }
         }
       },
+      "ImageFiles" : {
+        "type" : "object",
+        "properties" : {
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "viewUrl" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "zoomUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "height", "id", "thumbnailUrl", "viewUrl", "width", "zoomUrl" ]
+      },
       "Location" : {
         "type" : "object",
         "properties" : {
@@ -272,6 +426,60 @@
           }
         },
         "required" : [ "id", "role" ]
+      },
+      "MyShot" : {
+        "type" : "object",
+        "properties" : {
+          "beforeImage" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ImageFiles"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "content" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "edit" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/EditInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "image" : {
+            "$ref" : "#/components/schemas/ImageFiles"
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          },
+          "location" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Location"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "shooting" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ShootingInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "unedited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "id", "image", "isPublic", "unedited" ]
       },
       "PhotoInfo" : {
         "type" : "object",
@@ -351,6 +559,21 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/MyInfo"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "resultCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "data", "msg", "resultCode" ]
+      },
+      "RsDataMyShot" : {
+        "type" : "object",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/MyShot"
           },
           "msg" : {
             "type" : "string"

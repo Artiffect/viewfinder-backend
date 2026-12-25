@@ -3,18 +3,29 @@ package com.viewfinder
 import com.viewfinder.common.RsData
 import com.viewfinder.common.image.ImageStore
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import org.springframework.core.ParameterizedTypeReference
+import org.springframework.http.HttpMethod
+import org.springframework.http.HttpMethod.DELETE
+import org.springframework.http.HttpMethod.GET
+import org.springframework.http.HttpMethod.PUT
 import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.client.RestTestClient
+
+private const val EMPTY = """{"isPublic": false, "unedited": false}"""
 
 @Import(TestDatabase::class)
 @ActiveProfiles("test")
@@ -29,23 +40,18 @@ class ShotApiTest(
 
     private val client = RestTestClient.bindToServer().baseUrl("http://localhost:$port").build()
 
+    @BeforeEach
+    fun urls() {
+        `when`(store.url(anyString() ?: "")).thenAnswer { "https://photo.test/" + it.getArgument(0) }
+    }
+
     @Test
     fun `모든 값을 적은 기록을 저장한다`() {
         val login = login()
         val image = addImage(login.memberId)
         val before = addImage(login.memberId)
 
-        val id =
-            save(
-                login,
-                """
-                {"imageId": $image, "beforeImageId": $before, "content": "한강 노을", "isPublic": true,
-                 "shooting": {"takenDate": "2026-12-20", "takenTime": "17:10:00", "camera": "iPhone 14 Pro Max",
-                              "whiteBalance": "AUTO", "situation": "SUNRISE_SUNSET"},
-                 "location": {"latitude": 37.5, "longitude": 127.0},
-                 "edit": {"app": "라이트룸", "exposure": 0.5, "memo": "하늘만 어둡게"}}
-                """,
-            ).expectStatus().isOk.data()["id"]
+        val id = save(login, full(image, before)).expectStatus().isOk.data()["id"]
 
         val row =
             db
@@ -124,6 +130,91 @@ class ShotApiTest(
         save(login, """{"imageId": ${addImage(login.memberId)}}""").expectStatus().isEqualTo(429).expectCode("SHOT_DAILY_LIMIT")
     }
 
+    @Test
+    fun `저장한 기록을 그대로 불러온다`() {
+        val login = login()
+        val image = addImage(login.memberId)
+        val id = save(login, full(image, addImage(login.memberId))).data()["id"]
+
+        val shot = send(GET, id, login).expectStatus().isOk.data()
+
+        assertThat((shot["image"] as Map<*, *>)["viewUrl"] as String).endsWith("/view.jpg")
+        assertThat(shot["beforeImage"]).isNotNull()
+        assertThat(shot).containsEntry("content", "한강 노을").containsEntry("isPublic", true)
+        val shooting = shot["shooting"] as Map<*, *>
+        assertThat(shooting["takenDate"] to shooting["takenTime"]).isEqualTo("2026-12-20" to "17:10:00")
+        assertThat(shot["location"]).isEqualTo(mapOf("latitude" to 37.5, "longitude" to 127.0))
+        val edit = shot["edit"] as Map<*, *>
+        assertThat(edit["app"] to edit["exposure"]).isEqualTo("라이트룸" to 0.5)
+    }
+
+    @Test
+    fun `비워 둔 묶음은 없는 것으로 불러온다`() {
+        val login = login()
+        val id = save(login, """{"imageId": ${addImage(login.memberId)}}""").data()["id"]
+
+        val shot = send(GET, id, login).data()
+
+        assertThat(listOf("beforeImage", "shooting", "location", "edit").map { shot[it] }).containsOnlyNulls()
+    }
+
+    @Test
+    fun `남의 기록은 공개여도 없는 것처럼 답한다`() {
+        val owner = login()
+        val id = save(owner, full(addImage(owner.memberId), addImage(owner.memberId))).data()["id"]
+        val other = login()
+
+        listOf(send(GET, id, other), send(PUT, id, other, EMPTY), send(DELETE, id, other)).forEach {
+            it.expectStatus().isNotFound.expectCode("SHOT_NOT_FOUND")
+        }
+        send(GET, id, null).expectStatus().isUnauthorized
+        assertThat(send(GET, id, owner).data()).containsEntry("content", "한강 노을")
+    }
+
+    @Test
+    fun `수정하면 보낸 값으로 바뀌고 빠진 값은 지워진다`() {
+        val login = login()
+        val before = addImage(login.memberId)
+        val id = save(login, full(addImage(login.memberId), before)).data()["id"]
+        val newBefore = addImage(login.memberId)
+
+        send(PUT, id, login, """{"beforeImageId": $newBefore, "content": "고침", "isPublic": false, "unedited": true}""").expectStatus().isOk
+
+        val shot = send(GET, id, login).data()
+        assertThat(shot).containsEntry("content", "고침").containsEntry("isPublic", false).containsEntry("location", null)
+        assertThat((shot["beforeImage"] as Map<*, *>)["id"]).isEqualTo(newBefore.toInt())
+        assertThat(deletedImages(login.memberId)).containsExactly(before)
+    }
+
+    @Test
+    fun `수정할 때 공개 여부가 빠지면 거절하고, 틀린 값이면 그대로 둔다`() {
+        val login = login()
+        val id = save(login, full(addImage(login.memberId), addImage(login.memberId))).data()["id"]
+
+        send(PUT, id, login, """{"unedited": false}""").expectStatus().isBadRequest
+        send(PUT, id, login, """{"isPublic": false, "unedited": false, "location": {"latitude": 91, "longitude": 0}}""")
+            .expectStatus()
+            .isBadRequest
+            .expectCode("SHOT_LOCATION_INVALID")
+
+        assertThat(send(GET, id, login).data()).containsEntry("isPublic", true).containsEntry("content", "한강 노을")
+        assertThat(deletedImages(login.memberId)).isEmpty()
+    }
+
+    @Test
+    fun `지우면 기록과 사진 두 장이 모두 없어진다`() {
+        val login = login()
+        val image = addImage(login.memberId)
+        val before = addImage(login.memberId)
+        val id = save(login, full(image, before)).data()["id"]
+
+        send(DELETE, id, login).expectStatus().isOk
+
+        send(GET, id, login).expectStatus().isNotFound
+        assertThat(deletedImages(login.memberId)).containsExactly(image, before)
+        verify(store, times(6)).delete(anyString() ?: "")
+    }
+
     private class Login(
         val memberId: Long,
         val token: String,
@@ -160,6 +251,31 @@ class ShotApiTest(
             .body(json)
             .exchange()
 
+    private fun full(
+        image: Long,
+        before: Long,
+    ) = """
+        {"imageId": $image, "beforeImageId": $before, "content": "한강 노을", "isPublic": true,
+         "shooting": {"takenDate": "2026-12-20", "takenTime": "17:10:00", "camera": "iPhone 14 Pro Max",
+                      "whiteBalance": "AUTO", "situation": "SUNRISE_SUNSET"},
+         "location": {"latitude": 37.5, "longitude": 127.0},
+         "edit": {"app": "라이트룸", "exposure": 0.5, "memo": "하늘만 어둡게"}}
+        """
+
+    private fun send(
+        method: HttpMethod,
+        id: Any?,
+        login: Login?,
+        json: String = "",
+    ): RestTestClient.ResponseSpec =
+        client
+            .method(method)
+            .uri("/api/shots/$id")
+            .headers { headers -> login?.let { headers.setBearerAuth(it.token) } }
+            .contentType(APPLICATION_JSON)
+            .body(json)
+            .exchange()
+
     private fun addImage(memberId: Long): Long =
         db
             .sql(
@@ -186,12 +302,18 @@ class ShotApiTest(
             .update()
     }
 
-    private fun usedImages(memberId: Long) =
-        db
-            .sql("select id from common.image where member_id = :memberId and used_at is not null order by id")
-            .param("memberId", memberId)
-            .query(Long::class.java)
-            .list()
+    private fun usedImages(memberId: Long) = images(memberId, "used_at")
+
+    private fun deletedImages(memberId: Long) = images(memberId, "deleted_at")
+
+    private fun images(
+        memberId: Long,
+        marked: String,
+    ) = db
+        .sql("select id from common.image where member_id = :memberId and $marked is not null order by id")
+        .param("memberId", memberId)
+        .query(Long::class.java)
+        .list()
 
     private fun RestTestClient.ResponseSpec.data() =
         expectBody(object : ParameterizedTypeReference<RsData<Map<String, Any?>>>() {}).returnResult().responseBody!!.data

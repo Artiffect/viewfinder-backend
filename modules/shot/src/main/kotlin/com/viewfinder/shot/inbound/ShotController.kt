@@ -1,10 +1,16 @@
 package com.viewfinder.shot.inbound
 
 import com.viewfinder.common.RsData
+import com.viewfinder.shot.app.ChangeShotRequest
+import com.viewfinder.shot.app.MyShot
 import com.viewfinder.shot.app.SaveShotRequest
 import com.viewfinder.shot.app.SavedShot
 import com.viewfinder.shot.app.ShotFacade
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import java.security.Principal
@@ -18,4 +24,29 @@ internal class ShotController(
         @RequestBody request: SaveShotRequest,
         principal: Principal,
     ): RsData<SavedShot> = RsData(data = facade.save(principal.name.toLong(), request))
+
+    @GetMapping("/api/shots/{id}")
+    fun mine(
+        @PathVariable id: Long,
+        principal: Principal,
+    ): RsData<MyShot> = RsData(data = facade.mine(principal.name.toLong(), id))
+
+    @PutMapping("/api/shots/{id}")
+    fun change(
+        @PathVariable id: Long,
+        @RequestBody request: ChangeShotRequest,
+        principal: Principal,
+    ): RsData<Unit?> {
+        facade.change(principal.name.toLong(), id, request)
+        return RsData(data = null)
+    }
+
+    @DeleteMapping("/api/shots/{id}")
+    fun delete(
+        @PathVariable id: Long,
+        principal: Principal,
+    ): RsData<Unit?> {
+        facade.delete(principal.name.toLong(), id)
+        return RsData(data = null)
+    }
 }
