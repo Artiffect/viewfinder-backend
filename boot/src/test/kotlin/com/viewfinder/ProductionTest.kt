@@ -49,7 +49,7 @@ class ProductionTest(
     companion object {
         @JvmStatic
         @DynamicPropertySource
-        fun privateKey(registry: DynamicPropertyRegistry) {
+        fun serverValues(registry: DynamicPropertyRegistry) {
             val key =
                 KeyPairGenerator
                     .getInstance("RSA")
@@ -57,6 +57,8 @@ class ProductionTest(
                     .private.encoded
             val pem = "-----BEGIN PRIVATE KEY-----\n${Base64.getMimeEncoder().encodeToString(key)}\n-----END PRIVATE KEY-----"
             registry.add("JWT_PRIVATE_KEY") { pem }
+            registry.add("R2_ENDPOINT") { "https://r2.invalid" }
+            listOf("R2_BUCKET", "R2_ACCESS_KEY", "R2_SECRET_KEY").forEach { registry.add(it) { "test" } }
         }
     }
 }

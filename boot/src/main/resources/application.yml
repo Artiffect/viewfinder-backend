@@ -12,9 +12,17 @@ spring:
     redis:
       timeout: 2s # 기본값은 60초라 Redis가 멈추면 요청이 쌓인다
       connect-timeout: 2s
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 51MB
   modulith:
     runtime:
       flyway-enabled: true # 모듈마다 자기 테이블만 관리한다
+
+server:
+  tomcat:
+    max-swallow-size: 60MB # 기본값은 2MB라 큰 사진을 거절할 때 이유를 받기 전에 연결이 끊긴다
 
 springdoc:
   api-docs:

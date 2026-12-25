@@ -11,3 +11,10 @@ spring:
 viewfinder:
   auth:
     private-key: ${JWT_PRIVATE_KEY}
+  image:
+    max-total-size: 8GB # 무료 10GB를 넘으면 요금이 나온다
+  r2:
+    endpoint: ${R2_ENDPOINT}
+    bucket: ${R2_BUCKET}
+    access-key: ${R2_ACCESS_KEY}
+    secret-key: ${R2_SECRET_KEY}

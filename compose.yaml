@@ -15,5 +15,16 @@ services:
     image: redis:8
     ports: ["127.0.0.1:6379:6379"]
 
+  # R2 대신 쓰는 사진 저장소. 버킷은 폴더로 만든다
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    entrypoint: ["sh", "-c", "mkdir -p /data/viewfinder-dev && exec /etc/rustfs/entrypoint.sh rustfs"]
+    environment:
+      RUSTFS_ACCESS_KEY: viewfinder
+      RUSTFS_SECRET_KEY: viewfinder-dev
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: ["photos:/data"]
+
 volumes:
+  photos:
   postgres:
