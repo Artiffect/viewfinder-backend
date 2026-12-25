@@ -6,25 +6,55 @@ import java.awt.RenderingHints
 import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.EOFException
 import java.io.IOException
 import java.nio.file.Path
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
+import kotlin.io.path.inputStream
 import kotlin.math.roundToInt
 
 private const val MAX_PIXELS = 50_000_000L
+private const val MAX_SCANS = 30
+private const val START = 0xD8
+private const val END = 0xD9
+private const val SCAN = 0xDA
 private const val JPEG_QUALITY = 0.85f
 
 fun resizeJpeg(
     file: Path,
     orientation: Int,
 ): ResizedImage {
+    checkScans(file)
     // 원본은 메모리를 많이 쓰므로 변수에 담지 않고 바로 줄인다
     val zoom = readJpeg(file).shrinkTo(3840).rotate(orientation)
     val view = zoom.shrinkTo(2048)
     val thumbnail = view.shrinkTo(480)
     return ResizedImage(zoom.toJpeg(), view.toJpeg(), thumbnail.toJpeg(), zoom.width, zoom.height)
+}
+
+// JPEG는 같은 사진을 여러 겹으로 나눠 담을 수 있다. 보통 10겹쯤인데, 작은 파일에 수십만 겹을 넣으면 푸는 데 몇 시간이 걸린다
+private fun checkScans(file: Path) {
+    DataInputStream(file.inputStream().buffered()).use { input ->
+        var scans = 0
+        while (true) {
+            if (input.read().also { if (it == -1) return } != 0xFF) continue
+            var marker = input.read()
+            while (marker == 0xFF) marker = input.read()
+            when (marker) {
+                -1, END -> return
+                0x00, 0x01, in 0xD0..START -> continue // 길이가 없는 표시
+                SCAN -> if (++scans > MAX_SCANS) throw AppException(ErrorCode.IMAGE_NOT_JPEG)
+            }
+            try {
+                input.skipNBytes(input.readUnsignedShort() - 2L)
+            } catch (_: EOFException) {
+                return
+            }
+        }
+    }
 }
 
 private fun readJpeg(file: Path): BufferedImage =

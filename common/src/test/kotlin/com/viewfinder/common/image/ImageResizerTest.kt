@@ -12,7 +12,9 @@ import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Path
+import javax.imageio.IIOImage
 import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
 import kotlin.io.path.writeBytes
 
 class ImageResizerTest {
@@ -84,6 +86,14 @@ class ImageResizerTest {
         }
     }
 
+    @Test
+    fun `30겹을 넘는 JPEG는 풀기 전에 거절한다`() {
+        resizeJpeg(save(layered(30)), 1)
+
+        assertThatThrownBy { resizeJpeg(save(layered(31)), 1) }
+            .isInstanceOfSatisfying(AppException::class.java) { assertThat(it.code).isEqualTo(ErrorCode.IMAGE_NOT_JPEG) }
+    }
+
     private fun picture(
         width: Int,
         height: Int,
@@ -105,6 +115,22 @@ class ImageResizerTest {
     private fun read(bytes: ByteArray) = ImageIO.read(bytes.inputStream())
 
     private fun size(bytes: ByteArray) = read(bytes).let { it.width to it.height }
+
+    // 여러 겹 JPEG를 만들고 마지막 겹을 되풀이해 겹 수를 맞춘다
+    private fun layered(count: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+        ImageIO.createImageOutputStream(output).use {
+            writer.output = it
+            val param = writer.defaultWriteParam.apply { progressiveMode = ImageWriteParam.MODE_DEFAULT }
+            writer.write(null, IIOImage(picture(200, 100), null, null), param)
+        }
+        val jpeg = output.toByteArray()
+        val layers = (0 until jpeg.size - 1).filter { jpeg[it] == 0xFF.toByte() && jpeg[it + 1] == 0xDA.toByte() }
+        val end = jpeg.size - 2
+        return (layers.size until count).fold(jpeg.copyOf(end)) { bytes, _ -> bytes + jpeg.copyOfRange(layers.last(), end) } +
+            jpeg.copyOfRange(end, jpeg.size)
+    }
 
     // JPEG 앞부분에 적힌 가로세로만 바꾼다
     private fun withSize(

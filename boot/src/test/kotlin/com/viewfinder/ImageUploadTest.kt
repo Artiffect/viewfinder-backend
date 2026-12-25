@@ -99,8 +99,9 @@ class ImageUploadTest(
     @Test
     fun `하루 40장까지 올리고, 어제 올린 사진은 세지 않는다`() {
         val login = login()
-        addImages(login.memberId, count = 39)
-        addImages(login.memberId, count = 1, createdAt = "now() - interval '1 day'")
+        val midnight = "date_trunc('day', now(), 'Asia/Seoul')"
+        addImages(login.memberId, count = 39, createdAt = midnight)
+        addImages(login.memberId, count = 1, createdAt = "$midnight - interval '1 second'")
 
         upload(photo, login.token).expectStatus().isOk
         upload(photo, login.token).expectStatus().isEqualTo(429).expectCode("IMAGE_DAILY_LIMIT")
