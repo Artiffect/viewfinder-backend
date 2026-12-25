@@ -77,7 +77,7 @@ internal class UploadImageUseCase(
 
     private fun remove(image: Image) {
         try {
-            listOf(image.zoomFile, image.viewFile, image.thumbnailFile).forEach(store::delete)
+            image.files.forEach(store::delete)
             images.delete(image)
         } catch (e: RuntimeException) {
             log.warn("저장하다 만 사진을 지우지 못함. 사진 {}", image.id, e)

@@ -29,4 +29,5 @@ internal class Image(
     val zoomFile get() = "$fileName/zoom.jpg"
     val viewFile get() = "$fileName/view.jpg"
     val thumbnailFile get() = "$fileName/thumbnail.jpg"
+    val files get() = listOf(zoomFile, viewFile, thumbnailFile)
 }

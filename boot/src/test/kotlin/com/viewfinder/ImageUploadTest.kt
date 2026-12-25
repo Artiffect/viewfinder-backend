@@ -19,6 +19,7 @@ import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.http.MediaType.MULTIPART_FORM_DATA
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.scheduling.config.ScheduledTaskHolder
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -44,6 +45,7 @@ import javax.imageio.ImageIO
 class ImageUploadTest(
     @LocalServerPort port: Int,
     @Autowired private val db: JdbcClient,
+    @Autowired private val scheduled: ScheduledTaskHolder,
 ) {
     // 평소에는 진짜 RustFS에 저장하고, 필요한 테스트에서만 일부러 실패시킨다
     @MockitoSpyBean
@@ -121,6 +123,21 @@ class ImageUploadTest(
         assertThat(db.sql("select count(*) from common.image").query(Long::class.java).single()).isZero()
     }
 
+    @Test
+    fun `기록에 쓰지 않은 사진만 하루 뒤에 지운다`() {
+        val unused = uploadAt("now() - interval '24 hours'")
+        val recent = uploadAt("now() - interval '23 hours 59 minutes'")
+        val used = uploadAt("now() - interval '25 hours'", usedAt = "now()")
+
+        scheduled.scheduledTasks.forEach { it.task.runnable.run() }
+
+        assertThat(open(unused["viewUrl"] as String).statusCode()).isEqualTo(404)
+        assertThat(open(recent["viewUrl"] as String).statusCode()).isEqualTo(200)
+        assertThat(open(used["viewUrl"] as String).statusCode()).isEqualTo(200)
+        assertThat(db.sql("select id from common.image order by id").query(Long::class.java).list())
+            .containsExactly((recent["id"] as Number).toLong(), (used["id"] as Number).toLong())
+    }
+
     private class Login(
         val memberId: Long,
         val token: String,
@@ -160,6 +177,15 @@ class ImageUploadTest(
             .contentType(MULTIPART_FORM_DATA)
             .body(LinkedMultiValueMap<String, Any>().apply { add("photo", file) })
             .exchange()
+    }
+
+    private fun uploadAt(
+        createdAt: String,
+        usedAt: String = "null",
+    ): Map<String, Any?> {
+        val image = upload(photo).expectStatus().isOk.data()
+        db.sql("update common.image set created_at = $createdAt, used_at = $usedAt where id = :id").param("id", image["id"]).update()
+        return image
     }
 
     private fun open(url: String): HttpResponse<ByteArray> =

@@ -10,6 +10,8 @@ internal interface ImageRepository : JpaRepository<Image, Long> {
         from: Instant,
     ): Long
 
+    fun findByUsedAtIsNullAndCreatedAtBefore(time: Instant): List<Image>
+
     @Query("select coalesce(sum(i.sizeBytes), 0) from Image i")
     fun totalSize(): Long
 }
