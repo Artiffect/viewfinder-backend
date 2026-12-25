@@ -4,7 +4,7 @@ springdoc:
   swagger-ui:
     enabled: true
 
-# 테스트는 R2에 연결하지 않는다
+# 진짜 R2에 연결하지 않는다. 사진 테스트는 endpoint만 RustFS로 바꾼다
 viewfinder:
   image:
     max-total-size: 1GB
@@ -12,4 +12,4 @@ viewfinder:
     endpoint: https://r2.invalid
     bucket: test
     access-key: test
-    secret-key: test
+    secret-key: test-secret

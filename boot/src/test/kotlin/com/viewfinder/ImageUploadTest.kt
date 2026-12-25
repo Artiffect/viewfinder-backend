@@ -1,9 +1,14 @@
 package com.viewfinder
 
 import com.viewfinder.common.RsData
+import com.viewfinder.common.image.ImageStore
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.endsWith
+import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.mockingDetails
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -15,25 +20,40 @@ import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.http.MediaType.MULTIPART_FORM_DATA
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.util.LinkedMultiValueMap
+import org.testcontainers.containers.GenericContainer
+import org.testcontainers.containers.wait.strategy.Wait
+import org.testcontainers.junit.jupiter.Container
+import org.testcontainers.junit.jupiter.Testcontainers
 import java.io.File
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.net.http.HttpResponse.BodyHandlers
+import javax.imageio.ImageIO
 
-@Import(TestDatabase::class, MemoryImageStore::class)
+@Import(TestDatabase::class)
+@Testcontainers
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 class ImageUploadTest(
     @LocalServerPort port: Int,
-    @Autowired private val store: MemoryImageStore,
     @Autowired private val db: JdbcClient,
 ) {
+    // 평소에는 진짜 RustFS에 저장하고, 필요한 테스트에서만 일부러 실패시킨다
+    @MockitoSpyBean
+    private lateinit var store: ImageStore
+
     private val client = RestTestClient.bindToServer().baseUrl("http://localhost:$port").build()
     private val photo = File("../common/src/test/resources/image/exif.jpg").readBytes()
 
     @BeforeEach
     fun clear() {
-        store.files.clear()
-        store.failOn = null
         db.sql("delete from common.image").update()
     }
 
@@ -46,9 +66,17 @@ class ImageUploadTest(
         assertThat((info["location"] as Map<*, *>)["latitude"] as Double).isNegative()
         // 방향 번호가 6이라 가로 8, 세로 6인 사진이 세워진다
         assertThat(image["width"] to image["height"]).isEqualTo(6 to 8)
-        assertThat(listOf("thumbnailUrl", "viewUrl", "zoomUrl").map { (image[it] as String).removePrefix("https://photos.test/") })
-            .containsExactlyInAnyOrderElementsOf(store.files.keys)
-        store.files.values.forEach { assertThat(String(it, Charsets.ISO_8859_1)).doesNotContain("Exif", "iPhone") }
+
+        val urls = listOf("thumbnailUrl", "viewUrl", "zoomUrl").map { image[it] as String }
+        assertThat(urls.map { it.substringBefore("?").substringAfterLast("/") })
+            .containsExactly("thumbnail.jpg", "view.jpg", "zoom.jpg")
+        urls.forEach {
+            val saved = open(it)
+            assertThat(saved.statusCode()).isEqualTo(200)
+            assertThat(ImageIO.read(saved.body().inputStream())).isNotNull()
+            assertThat(String(saved.body(), Charsets.ISO_8859_1)).doesNotContain("Exif", "iPhone")
+            assertThat(open(it.substringBefore("?")).statusCode()).describedAs("서명 없는 주소").isEqualTo(403)
+        }
     }
 
     @Test
@@ -81,15 +109,15 @@ class ImageUploadTest(
         addImages(memberId = 0, count = 1, size = 1024L * 1024 * 1024)
 
         upload(photo).expectStatus().isEqualTo(503).expectCode("IMAGE_STORAGE_FULL")
-        assertThat(store.files).isEmpty()
+        assertThat(savedNames()).isEmpty()
     }
 
     @Test
     fun `저장하다 실패하면 파일과 기록을 남기지 않는다`() {
-        store.failOn = "thumbnail.jpg"
+        doThrow(IllegalStateException("저장소 오류")).`when`(store).save(endsWith("thumbnail.jpg"), any() ?: ByteArray(0))
 
         upload(photo).expectStatus().isEqualTo(503).expectCode("SERVICE_UNAVAILABLE")
-        assertThat(store.files).isEmpty()
+        assertThat(savedNames()).hasSize(3).allSatisfy { assertThat(open(store.url(it)).statusCode()).isEqualTo(404) }
         assertThat(db.sql("select count(*) from common.image").query(Long::class.java).single()).isZero()
     }
 
@@ -134,6 +162,11 @@ class ImageUploadTest(
             .exchange()
     }
 
+    private fun open(url: String): HttpResponse<ByteArray> =
+        HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI(url)).build(), BodyHandlers.ofByteArray())
+
+    private fun savedNames() = mockingDetails(store).invocations.filter { it.method.name == "save" }.map { it.getArgument<String>(0) }
+
     private fun addImages(
         memberId: Long,
         count: Int,
@@ -157,5 +190,24 @@ class ImageUploadTest(
 
     private fun RestTestClient.ResponseSpec.expectCode(code: String) {
         expectBody().jsonPath("$.code").isEqualTo(code)
+    }
+
+    companion object {
+        @Container
+        @JvmStatic
+        val rustfs: GenericContainer<*> =
+            GenericContainer("rustfs/rustfs:1.1.0")
+                .withCreateContainerCmdModifier {
+                    it.withEntrypoint("sh", "-c", "mkdir -p /data/test && exec /etc/rustfs/entrypoint.sh rustfs")
+                }.withEnv("RUSTFS_ACCESS_KEY", "test")
+                .withEnv("RUSTFS_SECRET_KEY", "test-secret")
+                .withExposedPorts(9000)
+                .waitingFor(Wait.forHttp("/health"))
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun storage(registry: DynamicPropertyRegistry) {
+            registry.add("viewfinder.r2.endpoint") { "http://${rustfs.host}:${rustfs.firstMappedPort}" }
+        }
     }
 }
