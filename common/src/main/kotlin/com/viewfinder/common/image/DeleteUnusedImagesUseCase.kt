@@ -16,14 +16,14 @@ internal class DeleteUnusedImagesUseCase(
     @Scheduled(cron = "0 0 * * * *")
     operator fun invoke() {
         images.findUnusedIds(Instant.now() - Duration.ofDays(1)).forEach { id ->
-            transaction.executeWithoutResult { delete(id) }
+            // 지운 파일은 되살릴 수 없어서, 못 쓰는 사진으로 먼저 저장한 뒤에 지운다
+            transaction.execute { markDeleted(id) }?.let { image ->
+                image.files.forEach(store::delete)
+                images.delete(image)
+            }
         }
     }
 
     // 찾은 뒤에 기록에 쓰였을 수 있어서 잠그고 다시 확인한다
-    private fun delete(id: Long) {
-        val image = images.findWithLockById(id)?.takeIf { it.isUnused } ?: return
-        image.files.forEach(store::delete)
-        images.delete(image)
-    }
+    private fun markDeleted(id: Long): Image? = images.findWithLockById(id)?.takeIf { it.isUnused }?.also { it.delete() }
 }

@@ -12,8 +12,9 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
 
-private val TAKEN_AT = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
+private val TAKEN_AT = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT)
 
 fun readMetadata(file: Path): Metadata =
     try {
@@ -71,7 +72,7 @@ private fun Directory.text(tag: Int): String? = getString(tag)?.trim { it.isWhit
 // 시계를 맞추지 않은 카메라는 0000:00:00처럼 없는 날짜를 적기도 한다
 private fun String.toTakenAt(): LocalDateTime? =
     try {
-        LocalDateTime.parse(this, TAKEN_AT)
+        LocalDateTime.parse(this, TAKEN_AT).takeIf { it.year in 1900..2100 }
     } catch (_: DateTimeParseException) {
         null
     }

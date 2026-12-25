@@ -58,7 +58,7 @@ class PhotoInfoReaderTest {
 
     @Test
     fun `없는 날짜면 비워 둔다`() {
-        listOf("0000:00:00 00:00:00", "2026:13:01 10:00:00", "").forEach {
+        listOf("0000:00:00 00:00:00", "0000:01:01 00:00:00", "2026:13:01 10:00:00", "2026:02:30 10:00:00", "").forEach {
             assertThat(takenAt(it).takenDate).describedAs(it).isNull()
         }
     }

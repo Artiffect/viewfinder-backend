@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.endsWith
+import org.mockito.Mockito.doCallRealMethod
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.mockingDetails
 import org.springframework.beans.factory.annotation.Autowired
@@ -205,6 +206,27 @@ class ImageUploadTest(
         cleanup.get(10, TimeUnit.SECONDS)
 
         assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(200)
+    }
+
+    @Test
+    fun `자동 삭제가 파일을 지우다 멈춘 사진은 쓸 수 없고 다음에 이어서 지운다`() {
+        val login = login()
+        val image = upload(photo, login.token).data()
+        db.sql("update common.image set created_at = now() - interval '25 hours'").update()
+        doCallRealMethod()
+            .doThrow(IllegalStateException("저장소 오류"))
+            .doCallRealMethod()
+            .`when`(store)
+            .delete(any() ?: "")
+
+        runCatching { scheduled.scheduledTasks.forEach { it.task.runnable.run() } }
+        assertThat(
+            errorOf { transaction.executeWithoutResult { images.use(login.memberId, image.id()) } },
+        ).isEqualTo(ErrorCode.IMAGE_NOT_FOUND)
+
+        scheduled.scheduledTasks.forEach { it.task.runnable.run() }
+        assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(404)
+        assertThat(db.sql("select count(*) from common.image").query(Long::class.java).single()).isZero()
     }
 
     private class Login(

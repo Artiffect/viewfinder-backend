@@ -33,7 +33,13 @@ class ImageService internal constructor(
         imageId: Long,
     ) {
         val image = images.findWithLockById(imageId)
-        if (image == null || image.memberId != memberId || image.usedAt != null) throw AppException(ErrorCode.IMAGE_NOT_FOUND)
+        if (image == null ||
+            image.memberId != memberId ||
+            image.usedAt != null ||
+            image.deletedAt != null
+        ) {
+            throw AppException(ErrorCode.IMAGE_NOT_FOUND)
+        }
         image.use()
     }
 
