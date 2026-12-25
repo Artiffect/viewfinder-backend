@@ -1,6 +1,11 @@
 package com.viewfinder.common.image
 
+import java.time.LocalDate
+import java.time.LocalTime
+
 class PhotoInfo(
+    val takenDate: LocalDate?,
+    val takenTime: LocalTime?,
     val camera: String?,
     val lens: String?,
     val aperture: Double?,

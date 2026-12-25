@@ -1,12 +1,18 @@
 package com.viewfinder
 
+import com.viewfinder.common.AppException
+import com.viewfinder.common.ErrorCode
 import com.viewfinder.common.RsData
+import com.viewfinder.common.image.ImageService
 import com.viewfinder.common.image.ImageStore
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.catchThrowableOfType
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.endsWith
+import org.mockito.Mockito.doCallRealMethod
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.mockingDetails
 import org.springframework.beans.factory.annotation.Autowired
@@ -25,6 +31,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.util.LinkedMultiValueMap
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
@@ -36,6 +43,8 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodyHandlers
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 @Import(TestDatabase::class)
@@ -46,6 +55,8 @@ class ImageUploadTest(
     @LocalServerPort port: Int,
     @Autowired private val db: JdbcClient,
     @Autowired private val scheduled: ScheduledTaskHolder,
+    @Autowired private val images: ImageService,
+    @Autowired private val transaction: TransactionTemplate,
 ) {
     // 평소에는 진짜 RustFS에 저장하고, 필요한 테스트에서만 일부러 실패시킨다
     @MockitoSpyBean
@@ -139,6 +150,85 @@ class ImageUploadTest(
             .containsExactly((recent["id"] as Number).toLong(), (used["id"] as Number).toLong())
     }
 
+    @Test
+    fun `내가 올린 사진만 한 번 쓸 수 있다`() {
+        val login = login()
+        val id = upload(photo, login.token).data().id()
+
+        assertThat(errorOf { transaction.executeWithoutResult { images.use(login.memberId + 1, id) } }).isEqualTo(ErrorCode.IMAGE_NOT_FOUND)
+        transaction.executeWithoutResult { images.use(login.memberId, id) }
+        assertThat(errorOf { transaction.executeWithoutResult { images.use(login.memberId, id) } }).isEqualTo(ErrorCode.IMAGE_NOT_FOUND)
+    }
+
+    @Test
+    fun `지운 사진은 파일이 바로 없어지지만 하루 장수에는 남는다`() {
+        val login = login()
+        val image = upload(photo, login.token).data()
+        transaction.executeWithoutResult { images.use(login.memberId, image.id()) }
+
+        transaction.executeWithoutResult {
+            images.delete(image.id())
+            it.setRollbackOnly()
+        }
+        assertThat(open(image["viewUrl"] as String).statusCode()).describedAs("취소된 삭제").isEqualTo(200)
+
+        transaction.executeWithoutResult { images.delete(image.id()) }
+        assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(404)
+        addImages(login.memberId, count = 39)
+        upload(photo, login.token).expectStatus().isEqualTo(429)
+    }
+
+    @Test
+    fun `파일을 못 지워도 삭제는 끝나고 자동 삭제가 이어서 지운다`() {
+        val image = uploadAt("now() - interval '25 hours'", usedAt = "now()")
+        doThrow(IllegalStateException("저장소 오류")).doCallRealMethod().`when`(store).delete(any() ?: "")
+
+        transaction.executeWithoutResult { images.delete(image.id()) }
+        assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(200)
+
+        scheduled.scheduledTasks.forEach { it.task.runnable.run() }
+        assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(404)
+    }
+
+    @Test
+    fun `저장하는 중인 사진은 자동 삭제가 지우지 않는다`() {
+        val login = login()
+        val image = upload(photo, login.token).data()
+        db.sql("update common.image set created_at = now() - interval '25 hours'").update()
+
+        val cleanup =
+            transaction.execute {
+                images.use(login.memberId, image.id())
+                val running = CompletableFuture.runAsync { scheduled.scheduledTasks.forEach { it.task.runnable.run() } }
+                await().until { waitingForLock() }
+                running
+            }!!
+        cleanup.get(10, TimeUnit.SECONDS)
+
+        assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(200)
+    }
+
+    @Test
+    fun `자동 삭제가 파일을 지우다 멈춘 사진은 쓸 수 없고 다음에 이어서 지운다`() {
+        val login = login()
+        val image = upload(photo, login.token).data()
+        db.sql("update common.image set created_at = now() - interval '25 hours'").update()
+        doCallRealMethod()
+            .doThrow(IllegalStateException("저장소 오류"))
+            .doCallRealMethod()
+            .`when`(store)
+            .delete(any() ?: "")
+
+        runCatching { scheduled.scheduledTasks.forEach { it.task.runnable.run() } }
+        assertThat(
+            errorOf { transaction.executeWithoutResult { images.use(login.memberId, image.id()) } },
+        ).isEqualTo(ErrorCode.IMAGE_NOT_FOUND)
+
+        scheduled.scheduledTasks.forEach { it.task.runnable.run() }
+        assertThat(open(image["viewUrl"] as String).statusCode()).isEqualTo(404)
+        assertThat(db.sql("select count(*) from common.image").query(Long::class.java).single()).isZero()
+    }
+
     private class Login(
         val memberId: Long,
         val token: String,
@@ -188,6 +278,13 @@ class ImageUploadTest(
         db.sql("update common.image set created_at = $createdAt, used_at = $usedAt where id = :id").param("id", image["id"]).update()
         return image
     }
+
+    private fun Map<String, Any?>.id() = (this["id"] as Number).toLong()
+
+    private fun errorOf(action: () -> Unit) = catchThrowableOfType(AppException::class.java, action).code
+
+    private fun waitingForLock() =
+        db.sql("select exists(select 1 from pg_stat_activity where wait_event_type = 'Lock')").query(Boolean::class.java).single()
 
     private fun open(url: String): HttpResponse<ByteArray> =
         HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI(url)).build(), BodyHandlers.ofByteArray())
