@@ -22,6 +22,7 @@ internal class SaveShotUseCase(
         memberId: Long,
         request: SaveShotRequest,
     ): SavedShot {
+        shots.lockSaving(memberId)
         if (shots.countByMemberIdAndCreatedAtGreaterThanEqual(memberId, startOfToday()) >= DAILY_LIMIT) {
             throw AppException(ErrorCode.SHOT_DAILY_LIMIT)
         }

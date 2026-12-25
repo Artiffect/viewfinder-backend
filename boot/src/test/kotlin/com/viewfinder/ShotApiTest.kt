@@ -24,6 +24,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.client.RestTestClient
+import java.util.concurrent.Executors
 
 private const val EMPTY = """{"isPublic": false, "unedited": false}"""
 
@@ -128,6 +129,20 @@ class ShotApiTest(
 
         save(login, """{"imageId": ${addImage(login.memberId)}}""").expectStatus().isOk
         save(login, """{"imageId": ${addImage(login.memberId)}}""").expectStatus().isEqualTo(429).expectCode("SHOT_DAILY_LIMIT")
+    }
+
+    @Test
+    fun `동시에 저장해도 하루 20개를 넘지 않는다`() {
+        val login = login()
+        repeat(19) { addShot(login.memberId, createdAt = "now()") }
+        val bodies = List(5) { """{"imageId": ${addImage(login.memberId)}}""" }
+
+        val codes =
+            Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+                bodies.map { threads.submit<Int> { save(login, it).returnResult().status.value() } }.map { it.get() }
+            }
+
+        assertThat(codes).containsExactlyInAnyOrder(200, 429, 429, 429, 429)
     }
 
     @Test
