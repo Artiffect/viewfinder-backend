@@ -256,6 +256,38 @@ class ShotApiTest(
         verify(store, times(6)).delete(anyString() ?: "")
     }
 
+    @Test
+    fun `내 지도에는 위치가 있는 내 기록만 나온다`() {
+        val login = login()
+        val open = save(login, full(addImage(login.memberId), addImage(login.memberId))).data()["id"]
+        val hidden =
+            save(login, """{"imageId": ${addImage(login.memberId)}, "location": {"latitude": 35.1, "longitude": 129.1}}""").data()["id"]
+        save(login, """{"imageId": ${addImage(login.memberId)}}""").expectStatus().isOk
+        val other = login()
+        save(other, full(addImage(other.memberId), addImage(other.memberId))).expectStatus().isOk
+
+        val shots =
+            send(GET, "map", login)
+                .expectStatus()
+                .isOk
+                .expectBody(object : ParameterizedTypeReference<RsData<List<Map<String, Any?>>>>() {})
+                .returnResult()
+                .responseBody!!
+                .data
+
+        assertThat(shots.map { it["id"] to it["isPublic"] }).containsExactlyInAnyOrder(open to true, hidden to false)
+        assertThat(shots.single { it["id"] == open })
+            .containsEntry("latitude", 37.5)
+            .containsEntry("longitude", 127.0)
+            .containsEntry("situation", "SUNRISE_SUNSET")
+            .containsEntry("takenDate", "2026-12-20")
+    }
+
+    @Test
+    fun `로그인하지 않으면 내 지도를 볼 수 없다`() {
+        send(GET, "map", null).expectStatus().isUnauthorized.expectCode("LOGIN_REQUIRED")
+    }
+
     private class Login(
         val memberId: Long,
         val token: String,

@@ -178,6 +178,24 @@
         "tags" : [ "shot-controller" ]
       }
     },
+    "/api/shots/map" : {
+      "get" : {
+        "operationId" : "myMap",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataListMapShot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shot-controller" ]
+      }
+    },
     "/api/shots/{id}" : {
       "delete" : {
         "operationId" : "delete",
@@ -426,6 +444,50 @@
         },
         "required" : [ "latitude", "longitude" ]
       },
+      "MapShot" : {
+        "type" : "object",
+        "properties" : {
+          "aperture" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "camera" : {
+            "type" : [ "string", "null" ]
+          },
+          "focalLength" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "focalLength35mm" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "situation" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "PORTRAIT", "STREET", "INDOOR", null ]
+          },
+          "takenDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "id", "isPublic", "latitude", "longitude" ]
+      },
       "MyInfo" : {
         "type" : "object",
         "properties" : {
@@ -523,6 +585,24 @@
           }
         },
         "required" : [ "refreshToken" ]
+      },
+      "RsDataListMapShot" : {
+        "type" : "object",
+        "properties" : {
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MapShot"
+            }
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "resultCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "data", "msg", "resultCode" ]
       },
       "RsDataMyInfo" : {
         "type" : "object",
