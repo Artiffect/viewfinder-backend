@@ -26,6 +26,14 @@ class OpenApiConfig {
     fun noTokenApis(): OpenApiCustomizer =
         OpenApiCustomizer { api -> SecurityConfig.NO_TOKEN.forEach { api.paths[it]?.post?.security = emptyList() } }
 
+    // 로그인하지 않아도 되지만, 로그인하면 내 기록인지 알려 준다
+    @Bean
+    fun optionalTokenApis(): OpenApiCustomizer =
+        OpenApiCustomizer { api ->
+            api.paths["/api/shots/{id}"]?.get?.security =
+                listOf(SecurityRequirement(), SecurityRequirement().addList("accessToken"))
+        }
+
     // springdoc은 비어 있을 수 있는 enum의 허용값에 null을 넣지 않는다
     @Bean
     fun nullableEnums(): OpenApiCustomizer =
