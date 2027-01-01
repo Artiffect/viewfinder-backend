@@ -279,6 +279,8 @@ class ShotApiTest(
         assertThat(shots.single { it["id"] == open })
             .containsEntry("latitude", 37.5)
             .containsEntry("longitude", 127.0)
+            .containsEntry("focalLength", 6.9)
+            .containsEntry("aperture", 1.8)
             .containsEntry("situation", "SUNRISE_SUNSET")
             .containsEntry("takenDate", "2026-12-20")
     }
@@ -330,6 +332,7 @@ class ShotApiTest(
     ) = """
         {"imageId": $image, "beforeImageId": $before, "content": "한강 노을", "isPublic": true,
          "shooting": {"takenDate": "2026-12-20", "takenTime": "17:10:00", "camera": "iPhone 14 Pro Max",
+                      "focalLength": 6.9, "focalLength35mm": 24, "aperture": 1.8,
                       "whiteBalance": "AUTO", "situation": "SUNRISE_SUNSET"},
          "location": {"latitude": 37.5, "longitude": 127.0},
          "edit": {"app": "라이트룸", "exposure": 0.5, "memo": "하늘만 어둡게"}}
