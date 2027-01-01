@@ -174,15 +174,41 @@ class ShotApiTest(
     }
 
     @Test
-    fun `남의 기록은 공개여도 없는 것처럼 답한다`() {
+    fun `공개 기록은 로그인하지 않아도 모두 볼 수 있다`() {
+        val owner = login()
+        val id = save(owner, full(addImage(owner.memberId), addImage(owner.memberId))).data()["id"]
+
+        val shot = send(GET, id, null).expectStatus().isOk.data()
+
+        assertThat(shot["location"]).isEqualTo(mapOf("latitude" to 37.5, "longitude" to 127.0))
+        assertThat((shot["author"] as Map<*, *>)["id"]).isEqualTo(owner.memberId.toInt())
+        assertThat(shot["isMine"]).isEqualTo(false)
+        assertThat(send(GET, id, login()).data()["isMine"]).isEqualTo(false)
+        assertThat(send(GET, id, owner).data()["isMine"]).isEqualTo(true)
+    }
+
+    @Test
+    fun `남의 비공개 기록은 없는 기록과 똑같이 답한다`() {
+        val owner = login()
+        val id = save(owner, full(addImage(owner.memberId), addImage(owner.memberId))).data()["id"]
+        send(PUT, id, owner, EMPTY).expectStatus().isOk
+
+        listOf(send(GET, id, null), send(GET, id, login()), send(GET, Long.MAX_VALUE, null)).forEach {
+            it.expectStatus().isNotFound.expectCode("SHOT_NOT_FOUND")
+        }
+        send(GET, id, owner).expectStatus().isOk
+    }
+
+    @Test
+    fun `공개 기록이어도 남은 고치거나 지울 수 없다`() {
         val owner = login()
         val id = save(owner, full(addImage(owner.memberId), addImage(owner.memberId))).data()["id"]
         val other = login()
 
-        listOf(send(GET, id, other), send(PUT, id, other, EMPTY), send(DELETE, id, other)).forEach {
+        listOf(send(PUT, id, other, EMPTY), send(DELETE, id, other)).forEach {
             it.expectStatus().isNotFound.expectCode("SHOT_NOT_FOUND")
         }
-        send(GET, id, null).expectStatus().isUnauthorized
+        listOf(send(PUT, id, null, EMPTY), send(DELETE, id, null)).forEach { it.expectStatus().isUnauthorized }
         assertThat(send(GET, id, owner).data()).containsEntry("content", "한강 노을")
     }
 

@@ -205,7 +205,7 @@
         "tags" : [ "shot-controller" ]
       },
       "get" : {
-        "operationId" : "mine",
+        "operationId" : "detail",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -220,7 +220,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/RsDataMyShot"
+                  "$ref" : "#/components/schemas/RsDataShotDetail"
                 }
               }
             },
@@ -268,6 +268,19 @@
   },
   "components" : {
     "schemas" : {
+      "Author" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nickname" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id" ]
+      },
       "ChangeShotRequest" : {
         "type" : "object",
         "properties" : {
@@ -427,60 +440,6 @@
         },
         "required" : [ "id", "role" ]
       },
-      "MyShot" : {
-        "type" : "object",
-        "properties" : {
-          "beforeImage" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/ImageFiles"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "content" : {
-            "type" : [ "string", "null" ]
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "edit" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/EditInfo"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "image" : {
-            "$ref" : "#/components/schemas/ImageFiles"
-          },
-          "isPublic" : {
-            "type" : "boolean"
-          },
-          "location" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Location"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "shooting" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/ShootingInfo"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "unedited" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "createdAt", "id", "image", "isPublic", "unedited" ]
-      },
       "PhotoInfo" : {
         "type" : "object",
         "properties" : {
@@ -577,11 +536,11 @@
         },
         "required" : [ "data", "msg", "resultCode" ]
       },
-      "RsDataMyShot" : {
+      "RsDataSavedShot" : {
         "type" : "object",
         "properties" : {
           "data" : {
-            "$ref" : "#/components/schemas/MyShot"
+            "$ref" : "#/components/schemas/SavedShot"
           },
           "msg" : {
             "type" : "string"
@@ -592,11 +551,11 @@
         },
         "required" : [ "data", "msg", "resultCode" ]
       },
-      "RsDataSavedShot" : {
+      "RsDataShotDetail" : {
         "type" : "object",
         "properties" : {
           "data" : {
-            "$ref" : "#/components/schemas/SavedShot"
+            "$ref" : "#/components/schemas/ShotDetail"
           },
           "msg" : {
             "type" : "string"
@@ -757,6 +716,66 @@
             "enum" : [ "AUTO", "MANUAL", null ]
           }
         }
+      },
+      "ShotDetail" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/Author"
+          },
+          "beforeImage" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ImageFiles"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "content" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "edit" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/EditInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "image" : {
+            "$ref" : "#/components/schemas/ImageFiles"
+          },
+          "isMine" : {
+            "type" : "boolean"
+          },
+          "isPublic" : {
+            "type" : "boolean"
+          },
+          "location" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Location"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "shooting" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ShootingInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "unedited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "author", "createdAt", "id", "image", "isMine", "isPublic", "unedited" ]
       },
       "Tokens" : {
         "type" : "object",

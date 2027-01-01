@@ -17,11 +17,6 @@ internal interface ShotRepository : JpaRepository<Shot, Long> {
         from: Instant,
     ): Long
 
-    fun findByIdAndMemberId(
-        id: Long,
-        memberId: Long,
-    ): Shot?
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findWithLockByIdAndMemberId(
         id: Long,
