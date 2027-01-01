@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 internal class ShotFacade(
     private val saveShot: SaveShotUseCase,
-    private val getMyShot: GetMyShotUseCase,
+    private val getShot: GetShotUseCase,
     private val changeShot: ChangeShotUseCase,
     private val deleteShot: DeleteShotUseCase,
 ) {
@@ -17,10 +17,10 @@ internal class ShotFacade(
     ): SavedShot = saveShot(memberId, request)
 
     @Transactional(readOnly = true)
-    fun mine(
-        memberId: Long,
+    fun detail(
+        viewerId: Long?,
         id: Long,
-    ): MyShot = getMyShot(memberId, id)
+    ): ShotDetail = getShot(viewerId, id)
 
     @Transactional
     fun change(

@@ -2,6 +2,8 @@ package com.viewfinder.shot.app
 
 import com.viewfinder.common.image.ImageFiles
 import com.viewfinder.common.image.ImageService
+import com.viewfinder.member.api.Author
+import com.viewfinder.member.api.MemberApi
 import com.viewfinder.shot.domain.EditInfo
 import com.viewfinder.shot.domain.Location
 import com.viewfinder.shot.domain.ShootingInfo
@@ -9,17 +11,20 @@ import org.springframework.stereotype.Service
 import java.time.Instant
 
 @Service
-internal class GetMyShotUseCase(
+internal class GetShotUseCase(
     private val support: ShotSupport,
     private val images: ImageService,
+    private val members: MemberApi,
 ) {
     operator fun invoke(
-        memberId: Long,
+        viewerId: Long?,
         id: Long,
-    ): MyShot {
-        val shot = support.findMine(memberId, id)
-        return MyShot(
+    ): ShotDetail {
+        val shot = support.findVisible(viewerId, id)
+        return ShotDetail(
             id = id,
+            author = members.author(shot.memberId),
+            isMine = shot.memberId == viewerId,
             image = images.files(shot.imageId),
             beforeImage = shot.beforeImageId?.let(images::files),
             content = shot.content,
@@ -33,8 +38,10 @@ internal class GetMyShotUseCase(
     }
 }
 
-internal class MyShot(
+internal class ShotDetail(
     val id: Long,
+    val author: Author,
+    val isMine: Boolean,
     val image: ImageFiles,
     val beforeImage: ImageFiles?,
     val content: String?,

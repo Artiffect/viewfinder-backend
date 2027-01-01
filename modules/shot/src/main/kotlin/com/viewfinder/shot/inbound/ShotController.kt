@@ -2,9 +2,9 @@ package com.viewfinder.shot.inbound
 
 import com.viewfinder.common.RsData
 import com.viewfinder.shot.app.ChangeShotRequest
-import com.viewfinder.shot.app.MyShot
 import com.viewfinder.shot.app.SaveShotRequest
 import com.viewfinder.shot.app.SavedShot
+import com.viewfinder.shot.app.ShotDetail
 import com.viewfinder.shot.app.ShotFacade
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -26,10 +26,10 @@ internal class ShotController(
     ): RsData<SavedShot> = RsData(data = facade.save(principal.name.toLong(), request))
 
     @GetMapping("/api/shots/{id}")
-    fun mine(
+    fun detail(
         @PathVariable id: Long,
-        principal: Principal,
-    ): RsData<MyShot> = RsData(data = facade.mine(principal.name.toLong(), id))
+        principal: Principal?,
+    ): RsData<ShotDetail> = RsData(data = facade.detail(principal?.name?.toLong(), id))
 
     @PutMapping("/api/shots/{id}")
     fun change(
