@@ -151,6 +151,40 @@
       }
     },
     "/api/shots" : {
+      "get" : {
+        "operationId" : "feed",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "beforeId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "situation",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PORTRAIT", "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "WATER", "STREET", "FOOD", "INDOOR", "ANIMAL", "PLANT" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RsDataFeed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "shot-controller" ]
+      },
       "post" : {
         "operationId" : "save",
         "requestBody" : {
@@ -336,6 +370,14 @@
               "type" : "null"
             } ]
           },
+          "situations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PORTRAIT", "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "WATER", "STREET", "FOOD", "INDOOR", "ANIMAL", "PLANT" ]
+            },
+            "uniqueItems" : true
+          },
           "unedited" : {
             "type" : "boolean"
           }
@@ -402,6 +444,76 @@
             "format" : "double"
           }
         }
+      },
+      "Feed" : {
+        "type" : "object",
+        "properties" : {
+          "nextBeforeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "shots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FeedShot"
+            }
+          }
+        },
+        "required" : [ "shots" ]
+      },
+      "FeedShot" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/Author"
+          },
+          "content" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "edit" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/EditInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "hasBeforeImage" : {
+            "type" : "boolean"
+          },
+          "hasLocation" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "image" : {
+            "$ref" : "#/components/schemas/ImageFiles"
+          },
+          "shooting" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ShootingInfo"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "situations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PORTRAIT", "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "WATER", "STREET", "FOOD", "INDOOR", "ANIMAL", "PLANT" ]
+            },
+            "uniqueItems" : true
+          },
+          "unedited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "author", "createdAt", "hasBeforeImage", "hasLocation", "id", "image", "situations", "unedited" ]
       },
       "ImageFiles" : {
         "type" : "object",
@@ -477,16 +589,20 @@
             "type" : "number",
             "format" : "double"
           },
-          "situation" : {
-            "type" : [ "string", "null" ],
-            "enum" : [ "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "PORTRAIT", "STREET", "INDOOR", null ]
+          "situations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PORTRAIT", "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "WATER", "STREET", "FOOD", "INDOOR", "ANIMAL", "PLANT" ]
+            },
+            "uniqueItems" : true
           },
           "takenDate" : {
             "type" : [ "string", "null" ],
             "format" : "date"
           }
         },
-        "required" : [ "id", "isPublic", "latitude", "longitude" ]
+        "required" : [ "id", "isPublic", "latitude", "longitude", "situations" ]
       },
       "MyInfo" : {
         "type" : "object",
@@ -585,6 +701,21 @@
           }
         },
         "required" : [ "refreshToken" ]
+      },
+      "RsDataFeed" : {
+        "type" : "object",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/Feed"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "resultCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "data", "msg", "resultCode" ]
       },
       "RsDataListMapShot" : {
         "type" : "object",
@@ -729,6 +860,14 @@
               "type" : "null"
             } ]
           },
+          "situations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PORTRAIT", "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "WATER", "STREET", "FOOD", "INDOOR", "ANIMAL", "PLANT" ]
+            },
+            "uniqueItems" : true
+          },
           "unedited" : {
             "type" : "boolean"
           }
@@ -781,10 +920,6 @@
           "shutterSeconds" : {
             "type" : [ "number", "null" ],
             "format" : "double"
-          },
-          "situation" : {
-            "type" : [ "string", "null" ],
-            "enum" : [ "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "PORTRAIT", "STREET", "INDOOR", null ]
           },
           "takenDate" : {
             "type" : [ "string", "null" ],
@@ -854,11 +989,19 @@
               "type" : "null"
             } ]
           },
+          "situations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PORTRAIT", "LANDSCAPE", "NIGHT", "SUNRISE_SUNSET", "WATER", "STREET", "FOOD", "INDOOR", "ANIMAL", "PLANT" ]
+            },
+            "uniqueItems" : true
+          },
           "unedited" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "author", "createdAt", "id", "image", "isMine", "isPublic", "unedited" ]
+        "required" : [ "author", "createdAt", "id", "image", "isMine", "isPublic", "situations", "unedited" ]
       },
       "Tokens" : {
         "type" : "object",

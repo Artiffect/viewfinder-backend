@@ -15,17 +15,20 @@ class ImageService internal constructor(
     private val store: ImageStore,
     private val events: ApplicationEventPublisher,
 ) {
-    fun files(imageId: Long): ImageFiles {
-        val image = images.findById(imageId).orElseThrow()
-        return ImageFiles(
-            id = imageId,
-            thumbnailUrl = store.url(image.thumbnailFile),
-            viewUrl = store.url(image.viewFile),
-            zoomUrl = store.url(image.zoomFile),
-            width = image.width,
-            height = image.height,
-        )
-    }
+    fun files(imageId: Long): ImageFiles = files(setOf(imageId)).getValue(imageId)
+
+    fun files(imageIds: Set<Long>): Map<Long, ImageFiles> =
+        images.findAllById(imageIds).associate { image ->
+            image.id!! to
+                ImageFiles(
+                    id = image.id!!,
+                    thumbnailUrl = store.url(image.thumbnailFile),
+                    viewUrl = store.url(image.viewFile),
+                    zoomUrl = store.url(image.zoomFile),
+                    width = image.width,
+                    height = image.height,
+                )
+        }
 
     @Transactional(propagation = Propagation.MANDATORY)
     fun use(

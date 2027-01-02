@@ -28,8 +28,6 @@ internal class ShootingInfo(
     val whiteBalance: WhiteBalance? = null,
     @Enumerated(EnumType.STRING)
     val shootingMode: ShootingMode? = null,
-    @Enumerated(EnumType.STRING)
-    val situation: Situation? = null,
 ) {
     fun check() {
         takenDate?.let { if (it.year !in 1900..2100) throw AppException(ErrorCode.SHOT_VALUE_OUT_OF_RANGE) }
@@ -40,5 +38,3 @@ internal class ShootingInfo(
         checkRange(exposureBias, -100.0..100.0)
     }
 }
-
-internal enum class Situation { LANDSCAPE, NIGHT, SUNRISE_SUNSET, PORTRAIT, STREET, INDOOR }

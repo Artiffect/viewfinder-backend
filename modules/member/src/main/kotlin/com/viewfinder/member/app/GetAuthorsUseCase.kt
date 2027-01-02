@@ -5,8 +5,9 @@ import com.viewfinder.member.outbound.MemberRepository
 import org.springframework.stereotype.Service
 
 @Service
-internal class GetAuthorUseCase(
+internal class GetAuthorsUseCase(
     private val members: MemberRepository,
 ) {
-    operator fun invoke(memberId: Long): Author = Author(memberId, members.findById(memberId).orElseThrow().nickname)
+    operator fun invoke(memberIds: Set<Long>): Map<Long, Author> =
+        members.findAllById(memberIds).associate { it.id!! to Author(it.id!!, it.nickname) }
 }

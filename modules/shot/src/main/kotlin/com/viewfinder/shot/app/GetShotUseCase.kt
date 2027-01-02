@@ -7,6 +7,7 @@ import com.viewfinder.member.api.MemberApi
 import com.viewfinder.shot.domain.EditInfo
 import com.viewfinder.shot.domain.Location
 import com.viewfinder.shot.domain.ShootingInfo
+import com.viewfinder.shot.domain.Situation
 import org.springframework.stereotype.Service
 import java.time.Instant
 
@@ -29,6 +30,7 @@ internal class GetShotUseCase(
             beforeImage = shot.beforeImageId?.let(images::files),
             content = shot.content,
             isPublic = shot.isPublic,
+            situations = shot.situations,
             shooting = shot.shooting,
             location = shot.location,
             unedited = shot.unedited,
@@ -46,6 +48,7 @@ internal class ShotDetail(
     val beforeImage: ImageFiles?,
     val content: String?,
     val isPublic: Boolean,
+    val situations: Set<Situation>,
     val shooting: ShootingInfo?,
     val location: Location?,
     val unedited: Boolean,

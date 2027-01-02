@@ -8,11 +8,11 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 internal class MemberFacade(
     private val getMyInfo: GetMyInfoUseCase,
-    private val getAuthor: GetAuthorUseCase,
+    private val getAuthors: GetAuthorsUseCase,
 ) : MemberApi {
     @Transactional(readOnly = true)
     fun me(memberId: Long): MyInfo = getMyInfo(memberId)
 
     @Transactional(readOnly = true)
-    override fun author(memberId: Long): Author = getAuthor(memberId)
+    override fun authors(memberIds: Set<Long>): Map<Long, Author> = getAuthors(memberIds)
 }

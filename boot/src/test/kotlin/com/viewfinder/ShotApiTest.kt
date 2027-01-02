@@ -63,7 +63,6 @@ class ShotApiTest(
         assertThat(row)
             .containsEntry("member_id", login.memberId)
             .containsEntry("is_public", true)
-            .containsEntry("situation", "SUNRISE_SUNSET")
             .containsEntry("latitude", 37.5)
             .containsEntry("edit_exposure", 0.5)
         assertThat(row["taken_date"].toString() + " " + row["taken_time"]).isEqualTo("2026-12-20 17:10:00")
@@ -156,6 +155,7 @@ class ShotApiTest(
         assertThat((shot["image"] as Map<*, *>)["viewUrl"] as String).endsWith("/view.jpg")
         assertThat(shot["beforeImage"]).isNotNull()
         assertThat(shot).containsEntry("content", "한강 노을").containsEntry("isPublic", true)
+        assertThat(shot["situations"] as List<*>).containsExactlyInAnyOrder("SUNRISE_SUNSET", "WATER")
         val shooting = shot["shooting"] as Map<*, *>
         assertThat(shooting["takenDate"] to shooting["takenTime"]).isEqualTo("2026-12-20" to "17:10:00")
         assertThat(shot["location"]).isEqualTo(mapOf("latitude" to 37.5, "longitude" to 127.0))
@@ -223,6 +223,7 @@ class ShotApiTest(
 
         val shot = send(GET, id, login).data()
         assertThat(shot).containsEntry("content", "고침").containsEntry("isPublic", false).containsEntry("location", null)
+        assertThat(shot["situations"] as List<*>).isEmpty()
         assertThat((shot["beforeImage"] as Map<*, *>)["id"]).isEqualTo(newBefore.toInt())
         assertThat(deletedImages(login.memberId)).containsExactly(before)
     }
@@ -276,18 +277,64 @@ class ShotApiTest(
                 .data
 
         assertThat(shots.map { it["id"] to it["isPublic"] }).containsExactlyInAnyOrder(open to true, hidden to false)
-        assertThat(shots.single { it["id"] == open })
+        val shot = shots.single { it["id"] == open }
+        assertThat(shot["situations"] as List<*>).containsExactlyInAnyOrder("SUNRISE_SUNSET", "WATER")
+        assertThat(shot)
             .containsEntry("latitude", 37.5)
             .containsEntry("longitude", 127.0)
             .containsEntry("focalLength", 6.9)
             .containsEntry("aperture", 1.8)
-            .containsEntry("situation", "SUNRISE_SUNSET")
             .containsEntry("takenDate", "2026-12-20")
     }
 
     @Test
     fun `로그인하지 않으면 내 지도를 볼 수 없다`() {
         send(GET, "map", null).expectStatus().isUnauthorized.expectCode("LOGIN_REQUIRED")
+    }
+
+    @Test
+    fun `피드에는 공개 기록만 최신순으로, 좌표 없이 나온다`() {
+        val login = login()
+        val old = save(login, full(addImage(login.memberId), addImage(login.memberId))).data()["id"]
+        val new = save(login, """{"imageId": ${addImage(login.memberId)}, "isPublic": true}""").data()["id"]
+        save(login, """{"imageId": ${addImage(login.memberId)}}""").expectStatus().isOk
+
+        val shots = feed("", login).first.take(2)
+
+        assertThat(shots.map { it["id"] }).containsExactly(new, old)
+        assertThat(shots.map { it["hasLocation"] to it["hasBeforeImage"] }).containsExactly(false to false, true to true)
+        assertThat(shots[1]).containsEntry("content", "한강 노을").doesNotContainKey("location")
+        assertThat((shots[1]["author"] as Map<*, *>)["id"]).isEqualTo(login.memberId.toInt())
+    }
+
+    @Test
+    fun `피드는 10개씩 이어지고, 보는 중에 새 기록이 올라와도 겹치지 않는다`() {
+        val login = login()
+        val add = { save(login, """{"imageId": ${addImage(login.memberId)}, "isPublic": true, "situations": ["PLANT"]}""").data()["id"] }
+        val ids = List(11) { add() }.reversed()
+
+        val (first, next) = feed("?situation=PLANT")
+        add()
+        val (second, end) = feed("?situation=PLANT&beforeId=$next")
+
+        assertThat(first.map { it["id"] }).isEqualTo(ids.take(10))
+        assertThat(second.map { it["id"] }).isEqualTo(ids.drop(10))
+        assertThat(end).isNull()
+        assertThat(feed("?situation=PLANT&beforeId=${ids[0]}").second).describedAs("딱 10개 남으면 다음은 없다").isNull()
+    }
+
+    @Test
+    fun `상황이 여러 개인 기록은 그중 어느 것으로 골라도 나온다`() {
+        val login = login()
+        val id =
+            save(
+                login,
+                """{"imageId": ${addImage(login.memberId)}, "isPublic": true, "situations": ["FOOD", "INDOOR"]}""",
+            ).data()["id"]
+
+        val found = listOf("FOOD", "INDOOR", "ANIMAL").filter { situation -> feed("?situation=$situation").first.any { it["id"] == id } }
+
+        assertThat(found).containsExactly("FOOD", "INDOOR")
     }
 
     private class Login(
@@ -333,7 +380,8 @@ class ShotApiTest(
         {"imageId": $image, "beforeImageId": $before, "content": "한강 노을", "isPublic": true,
          "shooting": {"takenDate": "2026-12-20", "takenTime": "17:10:00", "camera": "iPhone 14 Pro Max",
                       "focalLength": 6.9, "focalLength35mm": 24, "aperture": 1.8,
-                      "whiteBalance": "AUTO", "situation": "SUNRISE_SUNSET"},
+                      "whiteBalance": "AUTO"},
+         "situations": ["SUNRISE_SUNSET", "WATER"],
          "location": {"latitude": 37.5, "longitude": 127.0},
          "edit": {"app": "라이트룸", "exposure": 0.5, "memo": "하늘만 어둡게"}}
         """
@@ -351,6 +399,23 @@ class ShotApiTest(
             .contentType(APPLICATION_JSON)
             .body(json)
             .exchange()
+
+    @Suppress("UNCHECKED_CAST")
+    private fun feed(
+        query: String,
+        login: Login? = null,
+    ): Pair<List<Map<String, Any?>>, Any?> {
+        val data =
+            client
+                .get()
+                .uri("/api/shots$query")
+                .headers { headers -> login?.let { headers.setBearerAuth(it.token) } }
+                .exchange()
+                .expectStatus()
+                .isOk
+                .data()
+        return data["shots"] as List<Map<String, Any?>> to data["nextBeforeId"]
+    }
 
     private fun addImage(memberId: Long): Long =
         db

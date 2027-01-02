@@ -25,8 +25,8 @@ class SecurityConfig {
                 // 막으면 400, 404 같은 오류가 모두 401로 바뀐다
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 it.requestMatchers(HttpMethod.POST, *NO_TOKEN).permitAll()
-                // 번호로 여는 상세만 연다. 비공개 기록은 ShotSupport가 막는다
-                it.requestMatchers(HttpMethod.GET, "/api/shots/{id:[0-9]+}").permitAll()
+                // 피드와 번호로 여는 상세만 연다. 피드는 공개 기록만 찾고, 비공개 기록은 ShotSupport가 막는다
+                it.requestMatchers(HttpMethod.GET, "/api/shots", "/api/shots/{id:[0-9]+}").permitAll()
                 it.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 it.anyRequest().authenticated()
             }.oauth2ResourceServer {
