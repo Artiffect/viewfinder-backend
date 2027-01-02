@@ -72,7 +72,7 @@ class ShotTest {
     fun `수정할 때도 규칙을 검사한다`() {
         val shot = shot()
         assertThat(
-            errorOf { shot.change(null, null, true, null, Location(91.0, 0.0), false, null) },
+            errorOf { shot.change(null, null, true, emptySet(), null, Location(91.0, 0.0), false, null) },
         ).isEqualTo(ErrorCode.SHOT_LOCATION_INVALID)
     }
 

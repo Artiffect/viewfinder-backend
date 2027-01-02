@@ -11,7 +11,7 @@ internal class MapShot(
     val focalLength: Double?,
     val focalLength35mm: Int?,
     val aperture: Double?,
-    val situation: Situation?,
+    val situations: Set<Situation>,
     val takenDate: LocalDate?,
     val camera: String?,
 )

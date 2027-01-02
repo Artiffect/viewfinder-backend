@@ -4,6 +4,7 @@ import com.viewfinder.common.image.ImageService
 import com.viewfinder.shot.domain.EditInfo
 import com.viewfinder.shot.domain.Location
 import com.viewfinder.shot.domain.ShootingInfo
+import com.viewfinder.shot.domain.Situation
 import org.springframework.stereotype.Service
 
 @Service
@@ -22,6 +23,7 @@ internal class ChangeShotUseCase(
             beforeImageId = request.beforeImageId,
             content = request.content,
             isPublic = request.isPublic,
+            situations = request.situations,
             shooting = request.shooting,
             location = request.location,
             unedited = request.unedited,
@@ -39,6 +41,7 @@ internal class ChangeShotRequest(
     val beforeImageId: Long?,
     val content: String?,
     val isPublic: Boolean,
+    val situations: Set<Situation> = emptySet(),
     val shooting: ShootingInfo?,
     val location: Location?,
     val unedited: Boolean,

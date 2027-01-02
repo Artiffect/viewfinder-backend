@@ -1,5 +1,6 @@
 package com.viewfinder.shot.app
 
+import com.viewfinder.shot.domain.Situation
 import com.viewfinder.shot.outbound.MapShot
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -8,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional
 internal class ShotFacade(
     private val saveShot: SaveShotUseCase,
     private val getShot: GetShotUseCase,
+    private val getFeed: GetFeedUseCase,
     private val getMyMap: GetMyMapUseCase,
     private val changeShot: ChangeShotUseCase,
     private val deleteShot: DeleteShotUseCase,
@@ -23,6 +25,12 @@ internal class ShotFacade(
         viewerId: Long?,
         id: Long,
     ): ShotDetail = getShot(viewerId, id)
+
+    @Transactional(readOnly = true)
+    fun feed(
+        beforeId: Long?,
+        situation: Situation?,
+    ): Feed = getFeed(beforeId, situation)
 
     @Transactional(readOnly = true)
     fun myMap(memberId: Long): List<MapShot> = getMyMap(memberId)

@@ -24,7 +24,10 @@ class OpenApiConfig {
 
     @Bean
     fun noTokenApis(): OpenApiCustomizer =
-        OpenApiCustomizer { api -> SecurityConfig.NO_TOKEN.forEach { api.paths[it]?.post?.security = emptyList() } }
+        OpenApiCustomizer { api ->
+            SecurityConfig.NO_TOKEN.forEach { api.paths[it]?.post?.security = emptyList() }
+            api.paths["/api/shots"]?.get?.security = emptyList()
+        }
 
     // 로그인하지 않아도 되지만, 로그인하면 내 기록인지 알려 준다
     @Bean

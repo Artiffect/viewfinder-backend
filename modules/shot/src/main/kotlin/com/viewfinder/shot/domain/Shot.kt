@@ -4,6 +4,8 @@ import com.viewfinder.common.AppException
 import com.viewfinder.common.ErrorCode
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -19,6 +21,7 @@ internal class Shot(
     beforeImageId: Long? = null,
     content: String? = null,
     isPublic: Boolean = false,
+    situations: Set<Situation> = emptySet(),
     shooting: ShootingInfo? = null,
     location: Location? = null,
     unedited: Boolean = false,
@@ -34,6 +37,10 @@ internal class Shot(
     var content: String? = content
         protected set
     var isPublic: Boolean = isPublic
+        protected set
+
+    @Enumerated(EnumType.STRING)
+    var situations: Set<Situation> = situations
         protected set
 
     @Embedded
@@ -64,6 +71,7 @@ internal class Shot(
         beforeImageId: Long?,
         content: String?,
         isPublic: Boolean,
+        situations: Set<Situation>,
         shooting: ShootingInfo?,
         location: Location?,
         unedited: Boolean,
@@ -72,6 +80,7 @@ internal class Shot(
         this.beforeImageId = beforeImageId
         this.content = content
         this.isPublic = isPublic
+        this.situations = situations
         this.shooting = shooting
         this.location = location
         this.unedited = unedited

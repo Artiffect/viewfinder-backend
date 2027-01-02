@@ -8,6 +8,7 @@ import com.viewfinder.shot.domain.EditInfo
 import com.viewfinder.shot.domain.Location
 import com.viewfinder.shot.domain.ShootingInfo
 import com.viewfinder.shot.domain.Shot
+import com.viewfinder.shot.domain.Situation
 import com.viewfinder.shot.outbound.ShotRepository
 import org.springframework.stereotype.Service
 
@@ -33,6 +34,7 @@ internal class SaveShotUseCase(
                 beforeImageId = request.beforeImageId,
                 content = request.content,
                 isPublic = request.isPublic,
+                situations = request.situations,
                 shooting = request.shooting,
                 location = request.location,
                 unedited = request.unedited,
@@ -49,6 +51,7 @@ internal class SaveShotRequest(
     val beforeImageId: Long? = null,
     val content: String? = null,
     val isPublic: Boolean = false,
+    val situations: Set<Situation> = emptySet(),
     val shooting: ShootingInfo? = null,
     val location: Location? = null,
     val unedited: Boolean = false,
